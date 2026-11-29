@@ -16,6 +16,8 @@ import {
   LogoutConfirmation,
   useLogoutConfirmation,
 } from "../components/LogoutConfirmation";
+import landingPage from '../landing/landing-page';
+
 
 type AuthDestination = '/user/dashboard' | '/user/signUp';
 
@@ -166,105 +168,116 @@ export default function Index() {
     }
   };
 
-  return (
-    <View style={styles.container}>
-      {/* 1. APP LOGO (Centered) */}
-      <View style={styles.logoContainer}>
-        <Image
-          source={require('../../assets/images/MeSquaredLogoFull-cropped.svg')}
-          style={styles.logo}
-          resizeMode="contain"
-        />
-        {!isLogoutConfirmationVisible && (
-          <Text style={styles.appTitle}>Welcome</Text>
-        )}
-      </View>
+  // return (
+  //   <View style={styles.container}>
+  //     {/* 1. APP LOGO (Centered) */}
+  //     <View style={styles.logoContainer}>
+  //       <Image
+  //         source={require('../../assets/images/MeSquaredLogoFull-cropped.svg')}
+  //         style={styles.logo}
+  //         resizeMode="contain"
+  //       />
+  //       {!isLogoutConfirmationVisible && (
+  //         <Text style={styles.appTitle}>Welcome</Text>
+  //       )}
+  //     </View>
 
-      {/* 2. ACTION BUTTONS */}
-      <View style={styles.buttonContainer}>
-        {activeAction === 'logout' ? (
-          <View style={styles.logoutStatus}>
-            <ActivityIndicator color={colors.error} />
-            <Text style={styles.message}>Logging out...</Text>
-          </View>
-        ) : isLogoutConfirmationVisible ? (
-          <LogoutConfirmation />
-        ) : (
-          <>
-            {message ? (
-              <Text style={styles.message}>{message}</Text>
-            ) : error &&
-              !activeAction &&
-              !user &&
-              hasPendingAuthDestination() ? (
-              <Text style={styles.message}>
-                Authentication failed. Please try again.
-              </Text>
-            ) : null}
-            {user ? (
-              <>
-                <Pressable
-                  style={({ hovered, pressed }: PressableState) => [
-                    styles.loginButton,
-                    hovered && styles.loginButtonHover,
-                    pressed && styles.loginButtonPressed,
-                  ]}
-                  onPress={() => router.replace("/user/dashboard")}
-                  disabled={activeAction !== null}
-                >
-                  <Text style={styles.loginButtonText}>Go to Dashboard</Text>
-                </Pressable>
-                <Pressable
-                  style={({ hovered, pressed }: PressableState) => [
-                    styles.logoutButton,
-                    hovered && styles.logoutButtonHover,
-                    pressed && styles.logoutButtonPressed,
-                  ]}
-                  onPress={handleLogout}
-                  disabled={activeAction !== null}
-                >
-                  <Text style={styles.logoutButtonText}>Log Out</Text>
-                </Pressable>
-              </>
-            ) : (
-              <>
-                <Pressable
-                  style={({ hovered, pressed }: PressableState) => [
-                    styles.loginButton,
-                    hovered && styles.loginButtonHover,
-                    pressed && styles.loginButtonPressed,
-                  ]}    
-                  onPress={handleLogin}
-                  disabled={activeAction !== null}
-                >
-                  {activeAction === 'login' ? (
-                    <ActivityIndicator color="#FFFFFF" />
-                  ) : (
-                    <Text style={styles.loginButtonText}>Log In</Text>
-                  )}
-                </Pressable>
-                <Pressable
-                  style={({ hovered, pressed }: PressableState) => [
-                    styles.signUpButton,
-                    hovered && styles.signUpButtonHover,
-                    pressed && styles.signUpButtonPressed,
-                  ]}
-                  onPress={handleSignUp}
-                  disabled={activeAction !== null}
-                >
-                  {activeAction === 'signup' ? (
-                    <ActivityIndicator color={colors.primary} />
-                  ) : (
-                    <Text style={styles.signUpButtonText}>Create Account</Text>
-                  )}
-                </Pressable>
-              </>
-            )}
-          </>
-        )}
-      </View>
-    </View>
+  //     {/* 2. ACTION BUTTONS */}
+  //     <View style={styles.buttonContainer}>
+  //       {activeAction === 'logout' ? (
+  //         <View style={styles.logoutStatus}>
+  //           <ActivityIndicator color={colors.error} />
+  //           <Text style={styles.message}>Logging out...</Text>
+  //         </View>
+  //       ) : isLogoutConfirmationVisible ? (
+  //         <LogoutConfirmation />
+  //       ) : (
+  //         <>
+  //           {message ? (
+  //             <Text style={styles.message}>{message}</Text>
+  //           ) : error &&
+  //             !activeAction &&
+  //             !user &&
+  //             hasPendingAuthDestination() ? (
+  //             <Text style={styles.message}>
+  //               Authentication failed. Please try again.
+  //             </Text>
+  //           ) : null}
+  //           {user ? (
+  //             <>
+  //               <Pressable
+  //                 style={({ hovered, pressed }: PressableState) => [
+  //                   styles.loginButton,
+  //                   hovered && styles.loginButtonHover,
+  //                   pressed && styles.loginButtonPressed,
+  //                 ]}
+  //                 onPress={() => router.replace("/user/dashboard")}
+  //                 disabled={activeAction !== null}
+  //               >
+  //                 <Text style={styles.loginButtonText}>Go to Dashboard</Text>
+  //               </Pressable>
+  //               <Pressable
+  //                 style={({ hovered, pressed }: PressableState) => [
+  //                   styles.logoutButton,
+  //                   hovered && styles.logoutButtonHover,
+  //                   pressed && styles.logoutButtonPressed,
+  //                 ]}
+  //                 onPress={handleLogout}
+  //                 disabled={activeAction !== null}
+  //               >
+  //                 <Text style={styles.logoutButtonText}>Log Out</Text>
+  //               </Pressable>
+  //             </>
+  //           ) : (
+  //             <>
+  //               <Pressable
+  //                 style={({ hovered, pressed }: PressableState) => [
+  //                   styles.loginButton,
+  //                   hovered && styles.loginButtonHover,
+  //                   pressed && styles.loginButtonPressed,
+  //                 ]}    
+  //                 onPress={handleLogin}
+  //                 disabled={activeAction !== null}
+  //               >
+  //                 {activeAction === 'login' ? (
+  //                   <ActivityIndicator color="#FFFFFF" />
+  //                 ) : (
+  //                   <Text style={styles.loginButtonText}>Log In</Text>
+  //                 )}
+  //               </Pressable>
+  //               <Pressable
+  //                 style={({ hovered, pressed }: PressableState) => [
+  //                   styles.signUpButton,
+  //                   hovered && styles.signUpButtonHover,
+  //                   pressed && styles.signUpButtonPressed,
+  //                 ]}
+  //                 onPress={handleSignUp}
+  //                 disabled={activeAction !== null}
+  //               >
+  //                 {activeAction === 'signup' ? (
+  //                   <ActivityIndicator color={colors.primary} />
+  //                 ) : (
+  //                   <Text style={styles.signUpButtonText}>Create Account</Text>
+  //                 )}
+  //               </Pressable>
+  //             </>
+  //           )}
+  //         </>
+  //       )}
+  //     </View>
+  //   </View>
+  // );
+
+  return (
+    <LandingScreen
+      onLogin={() => router.push('/login')}
+      onFooterLink={(link) => router.push(`/${link}`)}
+      onWaitlistSignup={async (email) => {
+        await supabase.from('waitlist').insert({ email });
+      }}
+    />
   );
+
 }
 
 function hasPendingAuthDestination(): boolean {
