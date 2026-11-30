@@ -4,7 +4,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, useWindowDimensions } from 'react-native';
 import Svg, { Polyline, Line, Circle } from 'react-native-svg';
-import { C , BP, shared } from '@/theme/styles';
 import { colors } from '@/theme/color';
 
 
@@ -16,7 +15,7 @@ const STATUS: Record<Status, { bg: string; fg: string; accent: string }> = {
   warning: { bg: '#FBF1C7', fg: '#6B4E00', accent: '#8A6400' },
 };
 
-// ---------- Data (swap for real data later) ----------
+// ---------- Data ----------
 const VITALS: { label: string; status: Status; change: string | null }[] = [
   { label: 'RESTING HEART RATE', status: 'optimal', change: '+1.2%' },
   { label: 'HEART RATE VARIABILITY', status: 'optimal', change: '-3.1%' },
@@ -56,7 +55,7 @@ function TileHeader({ title, body, light }: { title: string; body: string; light
   return (
     <View>
       <Text style={[styles.tileTitle, light && { color: '#fff' }]}>{title}</Text>
-      <Text style={[styles.tileBody, light && { color: C.blueTint }]}>{body}</Text>
+      <Text style={[styles.tileBody, light && { color: colors.blueTint }]}>{body}</Text>
     </View>
   );
 }
@@ -65,8 +64,8 @@ function Sparkline({ points, end }: { points: string; end: number }) {
   return (
     <Svg viewBox="0 0 100 24" width="100%" height={24} style={{ marginTop: 6 }}>
       <Polyline points={points} fill="none" stroke={colors.primary} strokeWidth={2} />
-      <Line x1={82} y1={end} x2={96} y2={end} stroke={C.forecast} strokeWidth={2} strokeDasharray="2 2" />
-      <Circle cx={96} cy={end} r={3} fill={C.forecast} />
+      <Line x1={82} y1={end} x2={96} y2={end} stroke={colors.success} strokeWidth={2} strokeDasharray="2 2" />
+      <Circle cx={96} cy={end} r={3} fill={colors.success} />
     </Svg>
   );
 }
@@ -171,7 +170,7 @@ function ForecastTile({ wide }: { wide: boolean }) {
 function WhatIfTile({ wide }: { wide: boolean }) {
   return (
     <View
-      style={[styles.tile2, { flexGrow: 2, flexBasis: wide ? 380 : '100%', backgroundColor: C.blue, borderWidth: 0 }]}
+      style={[styles.tile2, { flexGrow: 2, flexBasis: wide ? 380 : '100%', backgroundColor: colors.primary, borderWidth: 0 }]}
       accessibilityLabel="Illustration: a health trend splits into the current path and a lower path with the change applied"
     >
       <TileHeader
@@ -199,12 +198,12 @@ function WhatIfTile({ wide }: { wide: boolean }) {
 // ---------- Section ----------
 export default function FeaturesSection() {
   const { width } = useWindowDimensions();
-  const wide = width >= BP.desktop; // tablets / web: two tiles per row; phones: stacked
-  const headingSize = width >= BP.desktop ? 56 : width >= BP.tablet ? 44 : 34;
+  const wide = width >= 900; // tablets / web: two tiles per row; phones: stacked
+  const headingSize = width >= 900 ? 56 : width >= 600 ? 44 : 34;
 
   return (
     <View style={styles.section}>
-      <View style={[shared.container, shared.section]}>
+      <View style={[styles.container, styles.sectionShared]}>
         <View style={[styles.header, wide && styles.headerWide]}>
           <View style={{ flex: wide ? 1 : undefined }}>
             <Text style={styles.eyebrow}>FEATURES</Text>
@@ -231,16 +230,23 @@ export default function FeaturesSection() {
 
 // ---------- Styles ----------
 const styles = StyleSheet.create({
+  container: {
+        width: '100%',
+        maxWidth: 1200,
+        alignSelf: 'center',
+        paddingHorizontal: 24,
+    },
+  sectionShared: { paddingVertical: 72 },
   section: {
-    backgroundColor: C.bg,
+    backgroundColor: colors.bg,
     borderTopWidth: 1,
     borderTopColor: '#EAECF0',
   },
   header: { gap: 20, marginBottom: 40 },
   headerWide: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 64 },
-  eyebrow: { color: C.blue, fontWeight: '700', fontSize: 14, letterSpacing: 1.1 },
-  h2: { marginTop: 12, fontWeight: '800', color: C.text, letterSpacing: -1.5 },
-  lede: { fontSize: 17, lineHeight: 27, color: C.muted },
+  eyebrow: { color: colors.primary, fontWeight: '700', fontSize: 14, letterSpacing: 1.1 },
+  h2: { marginTop: 12, fontWeight: '800', color: colors.text, letterSpacing: -1.5 },
+  lede: { fontSize: 17, lineHeight: 27, color: colors.textMuted },
 
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 20 },
   tile1: {
@@ -248,7 +254,7 @@ const styles = StyleSheet.create({
     minWidth: 0,
     backgroundColor: colors.secondary,
     borderWidth: 1,
-    borderColor: C.border,
+    borderColor: colors.border,
     borderRadius: 24,
     padding: 28,
     gap: 20,
@@ -256,39 +262,39 @@ const styles = StyleSheet.create({
   tile2: {
     flexShrink: 1,
     minWidth: 0,
-    backgroundColor: C.white,
+    backgroundColor: colors.white,
     borderWidth: 1,
-    borderColor: C.border,
+    borderColor: colors.border,
     borderRadius: 24,
     padding: 28,
     gap: 20,
   },
-  tileTitle: { fontSize: 24, fontWeight: '700', color: C.text, letterSpacing: -0.5 },
-  tileBody: { marginTop: 8, fontSize: 16, lineHeight: 25, color: C.muted, maxWidth: 520 },
+  tileTitle: { fontSize: 24, fontWeight: '700', color: colors.text, letterSpacing: -0.5 },
+  tileBody: { marginTop: 8, fontSize: 16, lineHeight: 25, color: colors.textMuted, maxWidth: 520 },
   wrapRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
 
   pill: { alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999 },
   pillText: { fontSize: 12, fontWeight: '600' },
 
-  vital: { flexGrow: 1, flexBasis: 150, backgroundColor: C.cardSoft, borderRadius: 14, padding: 16 },
-  vitalLabel: { fontSize: 12, letterSpacing: 0.7, color: C.muted, marginTop: 12 },
+  vital: { flexGrow: 1, flexBasis: 150, backgroundColor: colors.cardSoft, borderRadius: 14, padding: 16 },
+  vitalLabel: { fontSize: 12, letterSpacing: 0.7, color: colors.textMuted, marginTop: 12 },
   vitalChange: { fontSize: 15, fontWeight: '700', marginTop: 6 },
-  vitalSince: { color: C.muted, fontWeight: '500' },
+  vitalSince: { color: colors.textMuted, fontWeight: '500' },
 
   riskRow: { flexDirection: 'row', justifyContent: 'space-between' },
-  riskLabel: { fontSize: 14, fontWeight: '600', color: C.text },
+  riskLabel: { fontSize: 14, fontWeight: '600', color: colors.text },
   riskBar: { flexDirection: 'row', gap: 4, marginTop: 8, position: 'relative' },
   riskSeg: { flex: 1, height: 8, borderRadius: 4 },
-  riskMarker: { position: 'absolute', top: -4, width: 4, height: 16, borderRadius: 2, backgroundColor: C.text },
-  legendText: { fontSize: 12, color: C.muted },
+  riskMarker: { position: 'absolute', top: -4, width: 4, height: 16, borderRadius: 2, backgroundColor: colors.text },
+  legendText: { fontSize: 12, color: colors.textMuted },
 
-  marker: { flexGrow: 1, flexBasis: 130, borderWidth: 1, borderColor: C.border, borderRadius: 14, padding: 14 },
-  markerActive: { borderWidth: 2, borderColor: C.blue, backgroundColor: C.bg },
-  markerName: { fontSize: 13, fontWeight: '600', color: C.textMid },
-  markerValue: { fontSize: 24, fontWeight: '800', color: C.text, marginTop: 2 },
-  markerUnit: { fontSize: 13, fontWeight: '500', color: C.muted },
+  marker: { flexGrow: 1, flexBasis: 130, borderWidth: 1, borderColor: colors.border, borderRadius: 14, padding: 14 },
+  markerActive: { borderWidth: 2, borderColor: colors.primary, backgroundColor: colors.bg },
+  markerName: { fontSize: 13, fontWeight: '600', color: colors.textMid },
+  markerValue: { fontSize: 24, fontWeight: '800', color: colors.text, marginTop: 2 },
+  markerUnit: { fontSize: 13, fontWeight: '500', color: colors.textMuted },
   markerStatus: { fontSize: 12, fontWeight: '600', marginTop: 6 },
 
   keyItem: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  keyText: { fontSize: 13, color: C.blueTint },
+  keyText: { fontSize: 13, color: colors.blueTint },
 });

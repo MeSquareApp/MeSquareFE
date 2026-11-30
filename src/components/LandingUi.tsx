@@ -4,16 +4,16 @@
 import React, { useState } from 'react';
 import { View, Text, TextInput, Pressable, useWindowDimensions, StyleSheet } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
-import { C, BP, shared } from '@/theme/styles';
+import { colors } from '@/theme/color';
 
 /** Heading size that scales with screen width (stands in for CSS clamp). */
 export function useHeadingSize(desktop = 44, tablet = 38, phone = 32) {
   const { width } = useWindowDimensions();
-  return width >= BP.desktop ? desktop : width >= BP.tablet ? tablet : phone;
+  return width >= 900 ? desktop : width >= 600 ? tablet : phone;
 }
 
 export function Container({ children, style }: { children: React.ReactNode; style?: object }) {
-  return <View style={[shared.container, style]}>{children}</View>;
+  return <View style={[styles.container, style]}>{children}</View>;
 }
 
 export function SectionHeader({
@@ -30,11 +30,11 @@ export function SectionHeader({
   const size = useHeadingSize();
   return (
     <View style={{ maxWidth: 640, marginBottom: 44 }}>
-      <Text style={[shared.eyebrow, dark && { color: C.onDarkEyebrow }]}>{eyebrow.toUpperCase()}</Text>
-      <Text style={[shared.h2, { fontSize: size, lineHeight: size * 1.1 }, dark && { color: C.white }]}>
+      <Text style={[styles.eyebrow, dark && { color: colors.onDarkEyebrow }]}>{eyebrow.toUpperCase()}</Text>
+      <Text style={[styles.h2, { fontSize: size, lineHeight: size * 1.1 }, dark && { color: colors.white }]}>
         {title}
       </Text>
-      {body ? <Text style={[shared.body, { marginTop: 16 }, dark && { color: C.onDark }]}>{body}</Text> : null}
+      {body ? <Text style={[styles.body, { marginTop: 16 }, dark && { color: colors.onDark }]}>{body}</Text> : null}
     </View>
   );
 }
@@ -43,18 +43,17 @@ export function Logo({ size = 36 }: { size?: number }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
       <Svg width={size} height={size} viewBox="0 0 40 40" fill="none">
-        <Circle cx={15} cy={12} r={6} stroke={C.text} strokeWidth={2.6} />
-        <Path d="M4 34c0-7 5-12 11-12s11 5 11 12" stroke={C.text} strokeWidth={2.6} strokeLinecap="round" />
+        <Circle cx={15} cy={12} r={6} stroke={colors.text} strokeWidth={2.6} />
+        <Path d="M4 34c0-7 5-12 11-12s11 5 11 12" stroke={colors.text} strokeWidth={2.6} strokeLinecap="round" />
         <Path
           d="M24 6c6 1 10 6 10 12s-3 10-6 12"
-          stroke={C.blue}
-          strokeWidth={2.4}
+          stroke={colors.primary}
           strokeLinecap="round"
           strokeDasharray="1 4.2"
         />
       </Svg>
-      <Text style={{ fontSize: 22, fontWeight: '800', color: C.text, letterSpacing: -0.4 }}>
-        Me<Text style={{ fontSize: 13, color: C.blue, lineHeight: 13 }}>2</Text>
+      <Text style={{ fontSize: 22, fontWeight: '800', color: colors.text, letterSpacing: -0.4 }}>
+        Me<Text style={{ fontSize: 13, color: colors.primary, lineHeight: 13 }}>2</Text>
       </Text>
     </View>
   );
@@ -68,9 +67,9 @@ type ButtonProps = {
 };
 
 export function Button({ label, onPress, variant = 'primary', height = 46 }: ButtonProps) {
-  const bg = { primary: C.blue, ghost: 'transparent', dark: C.text }[variant];
+  const bg = { primary: colors.primary, ghost: 'transparent', dark: colors.text }[variant];
   const pressedBg = { primary: '#2F53AE', ghost: '#EEF2FB', dark: '#1F2A3D' }[variant];
-  const fg = variant === 'ghost' ? C.blue : C.white;
+  const fg = variant === 'ghost' ? colors.primary : colors.white;
   return (
     <Pressable
       accessibilityRole="button"
@@ -91,7 +90,7 @@ export function WaitlistForm({
   onJoin,
   buttonVariant = 'primary',
   successText,
-  successColor = C.green,
+  successColor = colors.green,
   center,
 }: {
   joined: boolean;
@@ -137,6 +136,30 @@ export function StatusPill({ label, bg, fg, dot }: { label: string; bg: string; 
 }
 
 const styles = StyleSheet.create({
+  container: {
+    width: '100%',
+    maxWidth: 1200,
+    alignSelf: 'center',
+    paddingHorizontal: 24,
+  },
+  section: { paddingVertical: 72 },
+  eyebrow: { color: colors.primary, fontWeight: '700', fontSize: 14, letterSpacing: 1.1 },
+  h2: { marginTop: 12, fontWeight: '800', color: colors.text, letterSpacing: -1 },
+  body: { fontSize: 17, lineHeight: 28, color: colors.textMuted },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 20 },
+  card: {
+    flexGrow: 1,
+    flexShrink: 1,
+    minWidth: 0,
+    backgroundColor: colors.white,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 18,
+    padding: 28,
+    gap: 12,
+  },
+  cardTitle: { fontSize: 19, fontWeight: '700', color: colors.text },
+  cardBody: { fontSize: 15, lineHeight: 24, color: colors.textMuted },
   button: { paddingHorizontal: 22, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   buttonText: { fontSize: 16, fontWeight: '600' },
   formRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
@@ -147,11 +170,11 @@ const styles = StyleSheet.create({
     height: 52,
     paddingHorizontal: 16,
     borderWidth: 1,
-    borderColor: C.inputBorder,
+    borderColor: colors.inputBorder,
     borderRadius: 12,
     fontSize: 16,
-    backgroundColor: C.white,
-    color: C.text,
+    backgroundColor: colors.white,
+    color: colors.text,
   },
   pill: {
     alignSelf: 'flex-start',

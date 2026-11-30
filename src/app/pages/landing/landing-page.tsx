@@ -7,7 +7,7 @@
 import React, { useRef, useState } from 'react';
 import { ScrollView, View, LayoutChangeEvent } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { C } from '@/theme/styles';
+import { colors } from '@/theme/color';
 import {
   Nav,
   Hero,
@@ -21,7 +21,7 @@ import {
   SectionKey,
   FooterLink,
 } from '@/app/pages/landing/sections'
-import FeaturesSection from '../../../components/FeaturesSection';
+import FeaturesSection from '@/components/FeaturesSection';
 
 type Props = {
   onLogin?: () => void;
@@ -54,7 +54,7 @@ export default function LandingPage({ onLogin, onFooterLink, onWaitlistSignup }:
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: C.white }} edges={['top']}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.white }} edges={['top']}>
       <ScrollView ref={scrollRef} stickyHeaderIndices={[0]} keyboardShouldPersistTaps="handled">
         {/* index 0 stays pinned to the top while scrolling */}
         <View onLayout={(e) => setNavHeight(e.nativeEvent.layout.height)}>
