@@ -21,7 +21,7 @@ import {
   SectionKey,
   FooterLink,
 } from '@/app/pages/landing/sections'
-import FeaturesSection from './FeaturesSection';
+import FeaturesSection from '../../../components/FeaturesSection';
 
 type Props = {
   onLogin?: () => void;
@@ -30,7 +30,7 @@ type Props = {
   onWaitlistSignup?: (email: string) => Promise<void> | void;
 };
 
-export default function LandingScreen({ onLogin, onFooterLink, onWaitlistSignup }: Props) {
+export default function LandingPage({ onLogin, onFooterLink, onWaitlistSignup }: Props) {
   const scrollRef = useRef<ScrollView>(null);
   const offsets = useRef<Partial<Record<SectionKey, number>>>({});
   const [navHeight, setNavHeight] = useState(0);

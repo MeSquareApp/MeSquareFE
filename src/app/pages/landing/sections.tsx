@@ -206,14 +206,14 @@ export function TracksStrip() {
 const STEPS = [
   {
     title: 'Bring your data',
-    body: 'Sync a wearable, upload past lab reports, or type readings in yourself. Your doctor can upload records for you too.',
+    body: 'Sync a wearable, upload past lab reports, or type readings in yourself.',
   },
   {
     title: 'We tidy it up',
     body: 'Every reading is checked for impossible values, mixed-up units and sensor glitches before it touches your model.',
   },
   {
-    title: 'Your twin learns you',
+    title: 'Your twin learns from you',
     body: 'Each new number is compared with your own history and with doctor-approved ranges, so real changes stand out from everyday noise.',
   },
   {
@@ -226,7 +226,7 @@ export function HowItWorks() {
   return (
     <View style={{ backgroundColor: C.white, borderTopWidth: 1, borderTopColor: C.divider }}>
       <Container style={shared.section}>
-        <SectionHeader eyebrow="How it works" title="A second you, built from your own numbers." />
+        <SectionHeader eyebrow="How it works" title="A digital you, built from your own numbers." />
         <View style={shared.row}>
           {STEPS.map((s, i) => (
             <View key={s.title} style={[shared.card, { flexBasis: 240 }]}>
@@ -295,7 +295,7 @@ const PRIVACY = [
   { title: 'Kept apart', body: 'Your name and contact details are stored separately from your health readings.' },
   { title: 'Locked down', body: "Encrypted when it's sent and when it's stored, with two-step login by email or text." },
   { title: 'You choose who sees it', body: 'Only you, plus any doctor or caretaker you invite. Everyone else is shut out.' },
-  { title: 'Every login on record', body: 'Account activity is logged and you get alerts, so anything unusual stands out fast.' },
+  { title: 'Secure login', body: 'We use Auth0 to ensure a secure login process so only you can access your account.' },
 ];
 
 export function Privacy() {
@@ -332,11 +332,7 @@ const AUDIENCES = [
   },
   {
     title: 'Your doctor',
-    body: 'Clinicians can upload official records for their patients, follow trends between visits, and leave notes on forecasts and "what if" results.',
-  },
-  {
-    title: 'Your caretaker',
-    body: 'Link a family member or aide to your account so they can help log readings and keep things on track.',
+    body: 'Clinicians can upload official records for their patients, follow trends between visits, and view patient forecasts and "what if" results.',
   },
 ];
 

@@ -16,7 +16,8 @@ import {
   LogoutConfirmation,
   useLogoutConfirmation,
 } from "../components/LogoutConfirmation";
-import landingPage from '../landing/landing-page';
+import LandingPage from '@/app/pages/landing/landing-page';
+import { supabase } from '../../lib/supabase';
 
 
 type AuthDestination = '/user/dashboard' | '/user/signUp';
@@ -269,11 +270,26 @@ export default function Index() {
   // );
 
   return (
-    <LandingScreen
-      onLogin={() => router.push('/login')}
-      onFooterLink={(link) => router.push(`/${link}`)}
+    <LandingPage
+      onLogin={() => {
+        if (user) {
+          router.replace('/user/dashboard');
+        } else {
+          void handleLogin();
+        }
+      }}
+      onFooterLink={(link) => {
+        if (link === 'privacy-policy' || link === 'disclaimers') {
+          router.push(`/pages/${link}`);
+        }
+      }}
       onWaitlistSignup={async (email) => {
-        await supabase.from('waitlist').insert({ email });
+        const { error: waitlistError } = await supabase
+          .from('waitlist')
+          .insert({ email });
+        if (waitlistError) {
+          throw waitlistError;
+        }
       }}
     />
   );
