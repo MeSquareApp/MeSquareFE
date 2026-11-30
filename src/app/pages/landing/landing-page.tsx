@@ -32,16 +32,19 @@ type Props = {
 
 export default function LandingPage({ onLogin, onFooterLink, onWaitlistSignup }: Props) {
   const scrollRef = useRef<ScrollView>(null);
-  const offsets = useRef<Partial<Record<SectionKey, number>>>({});
+  const [offsets, setOffsets] = useState<Partial<Record<SectionKey, number>>>({});
   const [navHeight, setNavHeight] = useState(0);
   const [joined, setJoined] = useState(false);
 
   const track = (key: SectionKey) => (e: LayoutChangeEvent) => {
-    offsets.current[key] = e.nativeEvent.layout.y;
+    setOffsets((current) => ({
+      ...current,
+      [key]: e.nativeEvent.layout.y,
+    }));
   };
 
   const scrollTo = (key: SectionKey) => {
-    const y = key === 'join' ? 0 : offsets.current[key];
+    const y = key === 'join' ? 0 : offsets[key];
     if (y == null) return;
     scrollRef.current?.scrollTo({ y: Math.max(0, y - navHeight), animated: true });
   };

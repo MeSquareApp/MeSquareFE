@@ -149,7 +149,7 @@ export function Hero({ joined, onJoin }: { joined: boolean; onJoin: (email: stri
             </Text>
             <Text style={{ fontSize: 19, lineHeight: 30, color: colors.onDark, maxWidth: 520 }}>
               Me² brings your lab results, wearable data and daily check-ins into one living model of you. It learns
-              what's normal for your body, forecasts your next numbers, and explains what they mean in plain English.
+              what&apos;s normal for your body, forecasts your next numbers, and explains what they mean in plain English.
             </Text>
             <WaitlistForm
               joined={joined}
@@ -266,14 +266,14 @@ export function Assistant() {
 
           <View style={styles.chat}>
             <View style={styles.bubbleUser}>
-              <Text style={{ color: colors.white, fontSize: 15, lineHeight: 22 }}>Why is my HbA1c marked "Watch"?</Text>
+              <Text style={{ color: colors.white, fontSize: 15, lineHeight: 22 }}>Why is my HbA1c marked “Watch”?</Text>
             </View>
             <View style={styles.bubbleBot}>
               <Text style={{ color: colors.textMid, fontSize: 15, lineHeight: 24 }}>
                 Me² is keeping an eye on your HbA1c because the forecast for your next test reaches as high as 5.7%, which
                 the American Diabetes Association uses as the starting point for prediabetes.
                 {'\n\n'}
-                If you'd like to talk it through, your doctor is the best next step.
+                If you&apos;d like to talk it through, your doctor is the best next step.
               </Text>
               <Text style={{ marginTop: 10, fontSize: 13, color: colors.textMuted }}>
                 Source: American Diabetes Association, Standards of Care
@@ -367,7 +367,7 @@ export function FinalCta({ joined, onJoin }: { joined: boolean; onJoin: (email: 
           Meet the version of you that can see ahead.
         </Text>
         <Text style={{ fontSize: 18, lineHeight: 29, color: colors.blueTint, textAlign: 'center', maxWidth: 560 }}>
-          Early access is opening soon. Add your email and we'll let you know the moment your twin is ready.
+          Early access is opening soon. Add your email and we&apos;ll let you know the moment your twin is ready.
         </Text>
         <WaitlistForm
           center

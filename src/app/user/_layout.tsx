@@ -27,7 +27,7 @@ export default function UserLayout() {
     if (!user) {
       router.replace('/');
     }
-  }, [user, isLoading]);
+  }, [user, isLoading, router]);
 
   // Show a loading indicator while Auth0 verifies session
   if (isLoading) {
