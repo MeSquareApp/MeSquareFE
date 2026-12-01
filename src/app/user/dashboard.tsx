@@ -16,19 +16,12 @@ import { colors } from "@/theme/color";
 import { fonts }  from "@/theme/typography";
 import { useAuth0 } from 'react-native-auth0';
 import TrendCard   from "@/components/TrendCard";
-import TwinStatBox from "@/components/TwinStatBox";
 import MetricCard  from "@/components/MetricCard";
 import Navbar      from "@/components/Navbar";
 import Header      from "@/components/Header";
 import Footer      from "@/components/Footer";
 
 export default function Dashboard() {
-  const twinStats = [
-    { label: "Heart Health", value: "92%", color: "#369B63" },
-    { label: "Age", value: 29, color: colors.primary },
-    { label: "Height", value: "5ft 11in", color: colors.info },
-    { label: "Weight", value: 180, color: colors.secondary },
-  ];
 
   const { getApiCredentials } = useAuth0();
 
@@ -81,17 +74,6 @@ export default function Dashboard() {
               resizeMode="contain"
             />
 
-            {/* twin summary info */}
-            <View style={styles.twinStats}>
-              <View style={styles.twinStatsRow}>
-                <TwinStatBox {...twinStats[0]} />
-                <TwinStatBox {...twinStats[1]} />
-              </View>
-              <View style={styles.twinStatsRow}>
-                <TwinStatBox {...twinStats[2]} />
-                <TwinStatBox {...twinStats[3]} />
-              </View>
-            </View>
           </View>
 
           {/* widgets */}
@@ -309,15 +291,7 @@ const styles = StyleSheet.create({
     width: "100%",
     minHeight: 150,
   },
-  twinStats: {
-    alignSelf: "stretch",
-    gap: 8,
-    marginTop: 16,
-  },
-  twinStatsRow: {
-    flexDirection: "row",
-    gap: 8,
-  },
+  
   // ---- WIDGETS ----
   dashboardScroll: {
     flex: 1,

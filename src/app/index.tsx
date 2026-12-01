@@ -14,7 +14,7 @@ import LandingPage from '@/app/pages/landing/landing-page';
 import { supabase } from '../../lib/supabase';
 
 
-type AuthDestination = '/user/dashboard' | '/user/signUp';
+type AuthDestination = '/user/dashboard';
 
 const AUTH_DESTINATION_KEY = 'mesquared.authDestination';
 
@@ -36,23 +36,19 @@ export default function Index() {
       return;
     }
 
-    let destination = authDestination;
-    if (Platform.OS === 'web') {
-      const storedDestination = window.sessionStorage.getItem(
-        AUTH_DESTINATION_KEY,
-      );
-      if (
-        storedDestination === '/user/dashboard' ||
-        storedDestination === '/user/signUp'
-      ) {
-        destination = storedDestination;
-      }
-    }
-
-    if (user && destination) {
+    if (user) {
+      let destination: AuthDestination =
+        authDestination ?? '/user/dashboard';
       if (Platform.OS === 'web') {
+        const storedDestination = window.sessionStorage.getItem(
+          AUTH_DESTINATION_KEY,
+        );
+        if (storedDestination === '/user/dashboard') {
+          destination = storedDestination;
+        }
         window.sessionStorage.removeItem(AUTH_DESTINATION_KEY);
       }
+
       router.replace(destination);
       return;
     }
@@ -73,27 +69,26 @@ export default function Index() {
   }
 
   // Auth0 Trigger Handlers
-  const handleSignUp = async () => {
+  const handleLogin = async () => {
     cancelLogout();
-    setAuthDestination('/user/signUp');
+    setAuthDestination('/user/dashboard');
     if (Platform.OS === 'web') {
-      window.sessionStorage.setItem(AUTH_DESTINATION_KEY, '/user/signUp');
+      window.sessionStorage.setItem(
+        AUTH_DESTINATION_KEY,
+        '/user/dashboard',
+      );
     }
     try {
-      const signupParameters = {
+      await authorize({
         audience: API_AUDIENCE,
         scope: 'openid profile email',
-        ...(Platform.OS === 'web'
-          ? { screen_hint: 'signup' }
-          : { additionalParameters: { screen_hint: 'signup' } }),
-      };
-      await authorize(signupParameters);
+      });
     } catch (e) {
       if (Platform.OS === 'web') {
         window.sessionStorage.removeItem(AUTH_DESTINATION_KEY);
       }
       setAuthDestination(null);
-      console.error('Sign Up Error:', e);
+      console.error('Login Error:', e);
     }
   };
 
@@ -201,9 +196,9 @@ export default function Index() {
     <LandingPage
       onLogin={() => {
         if (user) {
-          router.replace('/user/signUp');
+          router.replace('/user/dashboard');
         } else {
-          void handleSignUp();
+          void handleLogin();
         }
       }}
       onFooterLink={(link) => {
