@@ -1,14 +1,17 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, waitFor } from "@testing-library/react-native";
+import { cleanup, fireEvent, render, waitFor } from "@testing-library/react-native";
 import React from "react";
 
 import AccountInfo from "../account";
 import FileUpload from "../dataUpload";
 
+const createdClients: QueryClient[] = [];
+
 function renderWithQuery(ui: React.ReactElement) {
   const client = new QueryClient({
-    defaultOptions: { queries: { retry: false, gcTime: 0 } },
+    defaultOptions: { queries: { retry: false, gcTime: Infinity } },
   });
+  createdClients.push(client);
   return render(
     <QueryClientProvider client={client}>{ui}</QueryClientProvider>,
   );
@@ -46,6 +49,13 @@ jest.mock("lucide-react-native", () => {
 beforeEach(() => {
   jest.clearAllMocks();
   globalThis.fetch = jest.fn();
+});
+
+afterEach(() => {
+  cleanup();
+  while (createdClients.length > 0) {
+    createdClients.pop()?.clear();
+  }
 });
 
 describe("DataUpload page", () => {
