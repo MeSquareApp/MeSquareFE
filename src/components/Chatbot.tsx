@@ -467,10 +467,14 @@ export default function Chatbot({
   };
 
   const messages = messagesQuery.messages;
+  const isLoadingExistingThread =
+    Boolean(activeConversationId) &&
+    (messagesQuery.isLoading ||
+      (messagesQuery.isFetching && messages.length === 0));
   const isEmptyThread =
     messages.length === 0 &&
     streamState.kind === "idle" &&
-    !messagesQuery.isLoading;
+    !isLoadingExistingThread;
 
   const panelStyle = isPage
     ? styles.pageFrame
@@ -777,7 +781,7 @@ export default function Chatbot({
                   </TouchableOpacity>
                 )}
 
-                {messagesQuery.isLoading && activeConversationId ? (
+                {isLoadingExistingThread ? (
                   <ActivityIndicator
                     size="small"
                     color={colors.secondary}

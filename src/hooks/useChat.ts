@@ -225,6 +225,7 @@ export function useSendMessageStream(options: {
       try {
         const { accessToken } = await getApiCredentials(API_AUDIENCE);
 
+        const isNewConversation = !targetConversationId;
         if (!targetConversationId) {
           const created = await createConversation(
             accessToken,
@@ -235,7 +236,6 @@ export function useSendMessageStream(options: {
             chatKeys.conversations(),
             (prev) => (prev ? [created, ...prev] : [created]),
           );
-          onConversationCreated?.(created);
         }
 
         const clientMessageId = makeClientMessageId();
@@ -271,6 +271,15 @@ export function useSendMessageStream(options: {
           };
         });
 
+        if (isNewConversation) {
+          const createdConv = queryClient
+            .getQueryData<Conversation[]>(chatKeys.conversations())
+            ?.find((c) => c.id === targetConversationId);
+          if (createdConv) {
+            onConversationCreated?.(createdConv);
+          }
+        }
+
         setStreamState({
           kind: "streaming",
           userQuery: trimmed,
@@ -278,6 +287,9 @@ export function useSendMessageStream(options: {
           citations: [],
           guardrailStatus: null,
         });
+
+        let streamedText = "";
+        let streamedCitations: Citation[] = [];
 
         await streamMessage({
           accessToken,
@@ -287,18 +299,23 @@ export function useSendMessageStream(options: {
           signal: controller.signal,
           onEvent: (evt) => {
             if (evt.kind === "token") {
+              streamedText += evt.token;
               setStreamState((prev) =>
                 prev.kind === "streaming"
                   ? { ...prev, assistantText: prev.assistantText + evt.token }
                   : prev,
               );
             } else if (evt.kind === "citations") {
+              streamedCitations = evt.citations;
               setStreamState((prev) =>
                 prev.kind === "streaming"
                   ? { ...prev, citations: evt.citations }
                   : prev,
               );
             } else if (evt.kind === "status") {
+              if (evt.outputText) {
+                streamedText += evt.outputText;
+              }
               setStreamState((prev) =>
                 prev.kind === "streaming"
                   ? {
@@ -323,6 +340,40 @@ export function useSendMessageStream(options: {
             failedQuery: trimmed,
           });
         } else {
+          if (streamedText || streamedCitations.length > 0) {
+            const optimisticAssistant: ChatMessage = {
+              id: `assistant-${clientMessageId}`,
+              conversation_id: targetConversationId,
+              sender_type: "assistant",
+              content: streamedText,
+              twin_snapshot: null,
+              created_at: new Date().toISOString(),
+              citations: streamedCitations,
+            };
+            queryClient.setQueryData<
+              InfiniteData<MessagePage, string | undefined>
+            >(chatKeys.messages(targetConversationId), (prev) => {
+              if (!prev) {
+                return {
+                  pages: [
+                    { messages: [optimisticAssistant], next_before_id: null },
+                  ],
+                  pageParams: [undefined],
+                };
+              }
+              const [latestPage, ...olderPages] = prev.pages;
+              return {
+                ...prev,
+                pages: [
+                  {
+                    ...latestPage,
+                    messages: [...latestPage.messages, optimisticAssistant],
+                  },
+                  ...olderPages,
+                ],
+              };
+            });
+          }
           setStreamState({ kind: "idle" });
         }
 
