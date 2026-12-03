@@ -1,9 +1,29 @@
 import Footer from "@/components/Footer";
 import Header from "@/components/Header";
 import Navbar from "@/components/Navbar";
+import { colors } from "@/theme/color";
+import { fonts, fontsize } from "@/theme/typography";
 import Slider from "@react-native-community/slider";
 import * as DocumentPicker from "expo-document-picker";
-import { HeartPulse } from "lucide-react-native";
+import {
+  AlertCircle,
+  Calendar,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  Droplets,
+  Dumbbell,
+  FileText,
+  FileUp,
+  Footprints,
+  HeartPulse,
+  Moon,
+  Scale,
+  Sparkles,
+  Watch,
+  X,
+} from "lucide-react-native";
 import { useState } from "react";
 import {
   Pressable,
@@ -11,33 +31,64 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  TouchableOpacity,
   View,
   useWindowDimensions,
 } from "react-native";
-import { colors } from "../../theme/color";
+
+type FeedbackBanner =
+  | { kind: "none" }
+  | { kind: "info"; message: string }
+  | { kind: "error"; message: string }
+  | { kind: "success"; message: string };
+
+const ALLOWED_EXTENSIONS = new Set(["pdf", "jpg", "jpeg", "png"]);
+
+function isSupportedAsset(asset: DocumentPicker.DocumentPickerAsset): boolean {
+  const ext = asset.name.split(".").pop()?.toLowerCase() ?? "";
+  return ALLOWED_EXTENSIONS.has(ext);
+}
+
+function formatFileSize(bytes?: number): string {
+  if (!bytes || bytes <= 0) return "";
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
 
 export default function FileUpload() {
   const [files, setFiles] = useState<DocumentPicker.DocumentPickerAsset[]>([]);
   const [weight, setWeight] = useState("");
-
-  // State for sliders
   const [sleepHours, setSleepHours] = useState(7.5);
-  const [exerciseHours, setExerciseHours] = useState(0);
-  const [steps, setSteps] = useState(0);
-  const [waterIntake, setWaterIntake] = useState(0);
+  const [exerciseHours, setExerciseHours] = useState(0.5);
+  const [steps, setSteps] = useState(4500);
+  const [waterIntake, setWaterIntake] = useState(1.5);
+  const [currentDate, setCurrentDate] = useState(() => new Date());
 
-  // State for Date
-  const [currentDate, setCurrentDate] = useState(new Date(2025, 10, 4));
+  const [wearableNotice, setWearableNotice] = useState<FeedbackBanner>({
+    kind: "none",
+  });
+  const [uploadFeedback, setUploadFeedback] = useState<FeedbackBanner>({
+    kind: "none",
+  });
+  const [weightFeedback, setWeightFeedback] = useState<FeedbackBanner>({
+    kind: "none",
+  });
+  const [activityFeedback, setActivityFeedback] = useState<FeedbackBanner>({
+    kind: "none",
+  });
 
-  // Responsive Hook
   const { width } = useWindowDimensions();
   const isMobile = width < 768;
 
   const changeDate = (days: number) => {
-    const newDate = new Date(currentDate);
-    newDate.setDate(newDate.getDate() + days);
-    setCurrentDate(newDate);
+    const next = new Date(currentDate);
+    next.setDate(next.getDate() + days);
+    setCurrentDate(next);
   };
+
+  const isToday =
+    currentDate.toDateString() === new Date().toDateString();
 
   const formattedDate = currentDate.toLocaleDateString("en-US", {
     weekday: "short",
@@ -47,16 +98,92 @@ export default function FileUpload() {
   });
 
   const pickFile = async () => {
-    const result = await DocumentPicker.getDocumentAsync({ multiple: true });
-    if (!result.canceled) setFiles([...files, ...result.assets]);
+    setUploadFeedback({ kind: "none" });
+    try {
+      const result = await DocumentPicker.getDocumentAsync({
+        multiple: true,
+        type: ["application/pdf", "image/jpeg", "image/png"],
+      });
+      if (result.canceled) return;
+
+      const valid: DocumentPicker.DocumentPickerAsset[] = [];
+      const rejected: string[] = [];
+
+      for (const asset of result.assets) {
+        if (isSupportedAsset(asset)) {
+          valid.push(asset);
+        } else {
+          rejected.push(asset.name);
+        }
+      }
+
+      if (valid.length > 0) {
+        setFiles((prev) => {
+          const existing = new Set(prev.map((f) => f.uri));
+          const unique = valid.filter((f) => !existing.has(f.uri));
+          return [...prev, ...unique];
+        });
+      }
+
+      if (rejected.length > 0) {
+        setUploadFeedback({
+          kind: "error",
+          message: `Unsupported file format: ${rejected.join(", ")}. Please choose PDF, JPG, or PNG files.`,
+        });
+      } else if (valid.length > 0) {
+        setUploadFeedback({
+          kind: "success",
+          message: `${valid.length} ${valid.length === 1 ? "file" : "files"} staged for your Digital Twin.`,
+        });
+      }
+    } catch (err) {
+      setUploadFeedback({
+        kind: "error",
+        message:
+          err instanceof Error
+            ? `Could not open file picker: ${err.message}`
+            : "Could not open file picker. Please try again.",
+      });
+    }
   };
 
+  const removeFile = (uri: string) => {
+    setFiles((prev) => prev.filter((f) => f.uri !== uri));
+  };
+
+  const handleSaveWeight = () => {
+    const parsed = Number(weight.trim());
+    if (!weight.trim() || Number.isNaN(parsed)) {
+      setWeightFeedback({
+        kind: "error",
+        message: "Please enter a valid number for your weight in lbs.",
+      });
+      return;
+    }
+    if (parsed < 40 || parsed > 800) {
+      setWeightFeedback({
+        kind: "error",
+        message: "Weight must be between 40 and 800 lbs.",
+      });
+      return;
+    }
+    setWeightFeedback({
+      kind: "info",
+      message: `Weight (${parsed} lbs) noted. Cloud weigh-in sync is coming soon.`,
+    });
+  };
+
+  const completedPillars =
+    (steps > 0 || exerciseHours > 0 ? 1 : 0) +
+    (files.length > 0 ? 1 : 0) +
+    (weight.trim().length > 0 ? 1 : 0);
+  const progressPct = Math.round((completedPillars / 3) * 100);
+
   return (
-    <View style={{ flex: 1, flexDirection: "row", backgroundColor: "#F8F9FA" }}>
-      {/* Note: You may want to hide the Navbar on mobile, or make it a drawer/bottom tab bar in your Navbar component */}
+    <View style={styles.root}>
       <Navbar />
 
-      <View style={{ flex: 1 }}>
+      <View style={styles.mainColumn}>
         <Header />
 
         <ScrollView
@@ -67,66 +194,169 @@ export default function FileUpload() {
           ]}
           showsVerticalScrollIndicator={true}
         >
-          {/* Top Title Area */}
-          <View style={styles.topHeader}>
-            <View style={styles.titleArea}>
-              <View style={styles.heartIconContainer}>
-                <HeartPulse
-                  size={32}
-                  color={colors.primary || colors.secondary}
+          {/* Motivating Hero Banner */}
+          <View style={[styles.heroCard, isMobile && styles.heroCardMobile]}>
+            <View style={styles.heroTopRow}>
+              <View style={styles.heroBadge}>
+                <Sparkles size={13} color={colors.secondaryLight} />
+                <Text style={styles.heroBadgeText}>Digital Twin Boost</Text>
+              </View>
+              <View style={styles.datePill}>
+                <Pressable
+                  onPress={() => changeDate(-1)}
+                  style={styles.dateArrowBtn}
+                  accessibilityLabel="Previous day"
+                >
+                  <ChevronLeft size={16} color={colors.white} />
+                </Pressable>
+                <Calendar size={14} color={colors.secondaryLight} />
+                <Text style={styles.datePillText}>{formattedDate}</Text>
+                <Pressable
+                  onPress={() => changeDate(1)}
+                  style={styles.dateArrowBtn}
+                  accessibilityLabel="Next day"
+                >
+                  <ChevronRight size={16} color={colors.white} />
+                </Pressable>
+                {!isToday && (
+                  <Pressable
+                    onPress={() => setCurrentDate(new Date())}
+                    style={styles.todayChip}
+                  >
+                    <Text style={styles.todayChipText}>Today</Text>
+                  </Pressable>
+                )}
+              </View>
+            </View>
+
+            <View style={styles.heroContentRow}>
+              <View style={styles.heroIconCircle}>
+                <HeartPulse size={28} color={colors.white} />
+              </View>
+              <View style={styles.heroTextCol}>
+                <Text style={styles.heroTitle}>Feed Your Digital Twin</Text>
+                <Text style={styles.heroSubtitle}>
+                  Every lab report and daily check-in sharpens Twinny AI and
+                  your cardiovascular risk forecast.
+                </Text>
+              </View>
+            </View>
+
+            <View style={styles.progressSection}>
+              <View style={styles.progressLabelRow}>
+                <Text style={styles.progressLabel}>
+                  Today&apos;s Check-In Progress
+                </Text>
+                <Text style={styles.progressPct}>
+                  {completedPillars}/3 complete
+                </Text>
+              </View>
+              <View style={styles.progressTrack}>
+                <View
+                  style={[
+                    styles.progressFill,
+                    { width: `${Math.max(10, progressPct)}%` },
+                  ]}
                 />
               </View>
-              <View style={{ flexShrink: 1 }}>
-                <Text style={styles.pageTitle}>Data Logging</Text>
-                <Text style={styles.pageSubtitle}>
-                  Track your daily activity and health metrics
-                </Text>
-              </View>
             </View>
           </View>
 
-          {/* Interactive Date Picker */}
-          <View style={styles.datePickerContainer}>
-            <View style={styles.datePicker}>
-              <Pressable
-                onPress={() => changeDate(-1)}
-                style={styles.arrowHitbox}
-              >
-                <Text style={styles.dateArrow}>{"<"}</Text>
-              </Pressable>
-
-              <Text style={styles.dateText}>{formattedDate}</Text>
-
-              <Pressable
-                onPress={() => changeDate(1)}
-                style={styles.arrowHitbox}
-              >
-                <Text style={styles.dateArrow}>{">"}</Text>
-              </Pressable>
-            </View>
-          </View>
-
-          {/* 1. Daily Activity */}
+          {/* 1. Upload Medical Data (Primary Motivator) */}
           <View style={styles.card}>
-            <View style={styles.cardHeader}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.cardTitle}>
-                  Daily Activity Manual Logging
-                </Text>
-                <Text style={styles.cardSubtitle}>
-                  Log your sleep, exercise, step count and water intake for
-                  today. If you don&apos;t have any wearable tech, no worries,
-                  you can manually enter your data.
-                </Text>
+            <View style={styles.cardHeaderRow}>
+              <View style={styles.cardTitleGroup}>
+                <View style={[styles.cardIconBox, styles.tealIconBox]}>
+                  <FileUp size={20} color={colors.secondaryDark} />
+                </View>
+                <View style={styles.cardTextWrap}>
+                  <Text style={styles.cardTitle}>
+                    Upload Labs & Visit Summaries
+                  </Text>
+                  <Text style={styles.cardSubtitle}>
+                    Drop your latest lab results so Twinny can get to know more
+                    about your health.
+                  </Text>
+                </View>
+              </View>
+              <View style={styles.impactPill}>
+                <Text style={styles.impactPillText}>High Impact</Text>
               </View>
             </View>
 
-            {/* Responsive Row -> Column on mobile */}
-            <View style={[styles.activityRow, isMobile && styles.columnLayout]}>
+            <TouchableOpacity
+              onPress={pickFile}
+              activeOpacity={0.8}
+              style={styles.dropzone}
+              accessibilityLabel="Browse medical files to upload"
+            >
+              <View style={styles.dropzoneIconCircle}>
+                <FileUp size={24} color={colors.secondaryDark} />
+              </View>
+              <Text style={styles.dropzoneTitle}>
+                Tap to choose PDF, JPG, or PNG files
+              </Text>
+              <Text style={styles.dropzoneHint}>
+                Unlocks personalized insights for your Digital Twin
+              </Text>
+            </TouchableOpacity>
+
+            {uploadFeedback.kind !== "none" && (
+              <InlineBanner banner={uploadFeedback} />
+            )}
+
+            {files.length > 0 && (
+              <View style={styles.filesList}>
+                {files.map((f) => (
+                  <View key={f.uri} style={styles.fileChip}>
+                    <FileText size={16} color={colors.primary} />
+                    <View style={styles.fileInfo}>
+                      <Text style={styles.fileName} numberOfLines={1}>
+                        {f.name}
+                      </Text>
+                      {f.size ? (
+                        <Text style={styles.fileSize}>
+                          {formatFileSize(f.size)}
+                        </Text>
+                      ) : null}
+                    </View>
+                    <TouchableOpacity
+                      onPress={() => removeFile(f.uri)}
+                      style={styles.fileRemoveBtn}
+                      accessibilityLabel={`Remove ${f.name}`}
+                    >
+                      <X size={15} color={colors.textMuted} />
+                    </TouchableOpacity>
+                  </View>
+                ))}
+              </View>
+            )}
+          </View>
+
+          {/* 2. Daily Activity Manual Logging */}
+          <View style={styles.card}>
+            <View style={styles.cardHeaderRow}>
+              <View style={styles.cardTitleGroup}>
+                <View style={[styles.cardIconBox, styles.blueIconBox]}>
+                  <Footprints size={20} color={colors.primary} />
+                </View>
+                <View style={styles.cardTextWrap}>
+                  <Text style={styles.cardTitle}>Daily Activity Check-In</Text>
+                  <Text style={styles.cardSubtitle}>
+                    Quickly log sleep, movement, steps, and hydration for{" "}
+                    {isToday ? "today" : formattedDate}.
+                  </Text>
+                </View>
+              </View>
+            </View>
+
+            <View style={[styles.activityGrid, isMobile && styles.columnLayout]}>
               <View style={styles.sliderCard}>
-                <Text style={styles.sliderTitle}>
-                  Sleep: <Text style={styles.sliderValue}>{sleepHours} h</Text>
-                </Text>
+                <View style={styles.sliderHeader}>
+                  <Moon size={16} color={colors.primary} />
+                  <Text style={styles.sliderTitle}>Sleep</Text>
+                  <Text style={styles.sliderValue}>{sleepHours} h</Text>
+                </View>
                 <Slider
                   style={styles.slider}
                   minimumValue={0}
@@ -134,9 +364,9 @@ export default function FileUpload() {
                   step={0.5}
                   value={sleepHours}
                   onValueChange={setSleepHours}
-                  minimumTrackTintColor="#1E88E5"
-                  maximumTrackTintColor="#D1D5DB"
-                  thumbTintColor="#1E88E5"
+                  minimumTrackTintColor={colors.primary}
+                  maximumTrackTintColor={colors.border}
+                  thumbTintColor={colors.primary}
                 />
                 <View style={styles.rangeLabels}>
                   <Text style={styles.rangeLabel}>0 h</Text>
@@ -145,10 +375,11 @@ export default function FileUpload() {
               </View>
 
               <View style={styles.sliderCard}>
-                <Text style={styles.sliderTitle}>
-                  Exercise:{" "}
+                <View style={styles.sliderHeader}>
+                  <Dumbbell size={16} color={colors.secondaryDark} />
+                  <Text style={styles.sliderTitle}>Exercise</Text>
                   <Text style={styles.sliderValue}>{exerciseHours} h</Text>
-                </Text>
+                </View>
                 <Slider
                   style={styles.slider}
                   minimumValue={0}
@@ -157,7 +388,7 @@ export default function FileUpload() {
                   value={exerciseHours}
                   onValueChange={setExerciseHours}
                   minimumTrackTintColor={colors.secondary}
-                  maximumTrackTintColor="#D1D5DB"
+                  maximumTrackTintColor={colors.border}
                   thumbTintColor={colors.secondary}
                 />
                 <View style={styles.rangeLabels}>
@@ -167,22 +398,23 @@ export default function FileUpload() {
               </View>
 
               <View style={styles.sliderCard}>
-                <Text style={styles.sliderTitle}>
-                  Steps:{" "}
+                <View style={styles.sliderHeader}>
+                  <Footprints size={16} color={colors.heart} />
+                  <Text style={styles.sliderTitle}>Steps</Text>
                   <Text style={styles.sliderValue}>
                     {steps.toLocaleString()}
                   </Text>
-                </Text>
+                </View>
                 <Slider
                   style={styles.slider}
                   minimumValue={0}
                   maximumValue={20000}
-                  step={50}
+                  step={250}
                   value={steps}
                   onValueChange={setSteps}
-                  minimumTrackTintColor="#d60808"
-                  maximumTrackTintColor="#D1D5DB"
-                  thumbTintColor="#d60808"
+                  minimumTrackTintColor={colors.heart}
+                  maximumTrackTintColor={colors.border}
+                  thumbTintColor={colors.heart}
                 />
                 <View style={styles.rangeLabels}>
                   <Text style={styles.rangeLabel}>0</Text>
@@ -191,9 +423,11 @@ export default function FileUpload() {
               </View>
 
               <View style={styles.sliderCard}>
-                <Text style={styles.sliderTitle}>
-                  Water: <Text style={styles.sliderValue}>{waterIntake} L</Text>
-                </Text>
+                <View style={styles.sliderHeader}>
+                  <Droplets size={16} color={colors.info} />
+                  <Text style={styles.sliderTitle}>Water</Text>
+                  <Text style={styles.sliderValue}>{waterIntake} L</Text>
+                </View>
                 <Slider
                   style={styles.slider}
                   minimumValue={0}
@@ -201,9 +435,9 @@ export default function FileUpload() {
                   step={0.25}
                   value={waterIntake}
                   onValueChange={setWaterIntake}
-                  minimumTrackTintColor={colors.primary}
-                  maximumTrackTintColor="#D1D5DB"
-                  thumbTintColor={colors.primary}
+                  minimumTrackTintColor={colors.info}
+                  maximumTrackTintColor={colors.border}
+                  thumbTintColor={colors.info}
                 />
                 <View style={styles.rangeLabels}>
                   <Text style={styles.rangeLabel}>0</Text>
@@ -211,137 +445,124 @@ export default function FileUpload() {
                 </View>
               </View>
             </View>
-          </View>
 
-          {/* 2. Wearable Data */}
-          <View style={styles.card}>
-            <View style={styles.cardHeader}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.cardTitle}>
-                  Daily Wearable Data Logging
-                </Text>
-                <Text style={styles.cardSubtitle}>
-                  Automatically sync RHR, HRV and VO₂ Max from your wearable
-                  device. Your step count, sleep, and other activity data will
-                  also be synced.
-                </Text>
-              </View>
-            </View>
-
-            <View style={[styles.wearableRow, isMobile && styles.columnLayout]}>
-              <View style={styles.wearableStats}>
-                <View style={styles.statItem}>
-                  <Text style={styles.statLabel}>RHR</Text>
-                  <Text style={styles.statValue}>— bpm</Text>
-                </View>
-                <View style={styles.statItem}>
-                  <Text style={styles.statLabel}>HRV</Text>
-                  <Text style={styles.statValue}>— ms</Text>
-                </View>
-                <View style={styles.statItem}>
-                  <Text style={styles.statLabel}>VO₂ Max</Text>
-                  <Text style={styles.statValue}>— ml/kg/min</Text>
-                </View>
-              </View>
-
-              {/* Hide vertical divider on mobile */}
-              {!isMobile && <View style={styles.verticalDivider} />}
-
-              <View
-                style={[
-                  styles.connectAction,
-                  isMobile && { marginTop: 24, width: "100%" },
-                ]}
+            <View style={styles.cardFooterRow}>
+              <TouchableOpacity
+                style={styles.secondaryButton}
+                onPress={() =>
+                  setActivityFeedback({
+                    kind: "info",
+                    message:
+                      "Coming soon: daily activity persistence is being wired to your timeline.",
+                  })
+                }
               >
-                <Pressable
-                  style={[styles.primaryButton, isMobile && { width: "100%" }]}
-                >
-                  <Text style={styles.buttonText}>Connect Wearable</Text>
-                </Pressable>
-                <Text style={styles.orText}>
-                  or{" "}
-                  <Text style={styles.uploadLink} onPress={pickFile}>
-                    upload a medical document
-                  </Text>
-                </Text>
-              </View>
-            </View>
-          </View>
-
-          {/* 3. Upload Medical Data */}
-          <View style={styles.card}>
-            <View style={styles.cardHeader}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.cardTitle}>Upload Medical Data</Text>
-                <Text style={styles.cardSubtitle}>
-                  Upload blood work or other medical documents to track
-                  additional health metrics (e.g., VO₂ Max, RHR, HRV, blood
-                  pressure).
-                </Text>
-              </View>
+                <Text style={styles.secondaryButtonText}>Save Daily Log</Text>
+              </TouchableOpacity>
             </View>
 
-            <View style={styles.uploadArea}>
-              <View style={styles.uploadActionContainer}>
-                <Pressable
-                  onPress={pickFile}
-                  style={[styles.primaryButton, isMobile && { width: "100%" }]}
-                >
-                  <Text style={styles.buttonText}>Browse Files</Text>
-                </Pressable>
-                <Text style={styles.supportedText}>
-                  Supported formats: PDF, JPG, PNG
-                </Text>
-              </View>
-            </View>
-
-            {files.length > 0 && (
-              <View style={styles.filesList}>
-                {files.map((f) => (
-                  <View key={f.uri} style={styles.fileItem}>
-                    <Text style={styles.fileName}>{f.name}</Text>
-                  </View>
-                ))}
-              </View>
+            {activityFeedback.kind !== "none" && (
+              <InlineBanner banner={activityFeedback} />
             )}
           </View>
 
-          {/* 4. Weekly Weigh-In */}
-          <View style={styles.card}>
-            <View style={styles.cardHeader}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.cardTitle}>Weekly Weigh-In</Text>
-                <Text style={styles.cardSubtitle}>
-                  Weight once a week, or during a doctor visit.
-                </Text>
+          {/* 3. Wearable Sync + Weekly Weigh-In */}
+          <View style={[styles.twoColRow, isMobile && styles.columnLayout]}>
+            <View style={[styles.card, styles.halfCard]}>
+              <View style={styles.cardHeaderRow}>
+                <View style={styles.cardTitleGroup}>
+                  <View style={[styles.cardIconBox, styles.tealIconBox]}>
+                    <Watch size={20} color={colors.secondaryDark} />
+                  </View>
+                  <View style={styles.cardTextWrap}>
+                    <Text style={styles.cardTitle}>Wearable Sync</Text>
+                    <Text style={styles.cardSubtitle}>
+                      Auto-sync RHR, HRV, and VO₂ Max.
+                    </Text>
+                  </View>
+                </View>
+                <View style={styles.comingSoonBadge}>
+                  <Clock size={11} color={colors.yellowFg} />
+                  <Text style={styles.comingSoonText}>Coming Soon</Text>
+                </View>
               </View>
-            </View>
 
-            <View style={[styles.weighInRow, isMobile && styles.columnLayout]}>
-              <TextInput
-                style={[
-                  styles.input,
-                  isMobile && { marginRight: 0, marginBottom: 12 },
-                ]}
-                placeholder="Enter weight (lbs)"
-                placeholderTextColor="#9CA3AF"
-                keyboardType="number-pad"
-                value={weight}
-                onChangeText={setWeight}
-              />
-              <Pressable
-                style={[styles.outlineButton, isMobile && { width: "100%" }]}
+              <View style={styles.wearableStats}>
+                <View style={styles.statTile}>
+                  <Text style={styles.statLabel}>RHR</Text>
+                  <Text style={styles.statValue}>— bpm</Text>
+                </View>
+                <View style={styles.statTile}>
+                  <Text style={styles.statLabel}>HRV</Text>
+                  <Text style={styles.statValue}>— ms</Text>
+                </View>
+                <View style={styles.statTile}>
+                  <Text style={styles.statLabel}>VO₂ Max</Text>
+                  <Text style={styles.statValue}>— ml/kg</Text>
+                </View>
+              </View>
+
+              <TouchableOpacity
+                style={styles.primaryButton}
+                onPress={() =>
+                  setWearableNotice({
+                    kind: "info",
+                    message:
+                      "Coming soon: Apple Health, Garmin, and Oura sync will be available in an upcoming update.",
+                  })
+                }
+                accessibilityLabel="Connect Wearable"
               >
-                <Text style={styles.outlineButtonText}>Save Weight</Text>
-              </Pressable>
-            </View>
-          </View>
+                <Text style={styles.buttonText}>Connect Wearable</Text>
+              </TouchableOpacity>
 
-          {/* Info Banner */}
-          <View style={styles.infoBanner}>
-            <Text style={[styles.infoText, { textAlign: "center" }]}>
-              You can always update your data later.
-            </Text>
+              {wearableNotice.kind !== "none" && (
+                <InlineBanner banner={wearableNotice} />
+              )}
+            </View>
+
+            <View style={[styles.card, styles.halfCard]}>
+              <View style={styles.cardHeaderRow}>
+                <View style={styles.cardTitleGroup}>
+                  <View style={[styles.cardIconBox, styles.blueIconBox]}>
+                    <Scale size={20} color={colors.primary} />
+                  </View>
+                  <View style={styles.cardTextWrap}>
+                    <Text style={styles.cardTitle}>Weekly Weigh-In</Text>
+                    <Text style={styles.cardSubtitle}>
+                      Log your weight once a week or after a visit.
+                    </Text>
+                  </View>
+                </View>
+              </View>
+
+              <View style={styles.weighInRow}>
+                <TextInput
+                  style={styles.input}
+                  placeholder="Enter weight (lbs)"
+                  placeholderTextColor={colors.gray4}
+                  keyboardType="numeric"
+                  value={weight}
+                  onChangeText={(val) => {
+                    setWeight(val);
+                    if (weightFeedback.kind !== "none") {
+                      setWeightFeedback({ kind: "none" });
+                    }
+                  }}
+                />
+                <TouchableOpacity
+                  style={styles.outlineButton}
+                  onPress={handleSaveWeight}
+                  accessibilityLabel="Save Weight"
+                >
+                  <Text style={styles.outlineButtonText}>Save Weight</Text>
+                </TouchableOpacity>
+              </View>
+
+              {weightFeedback.kind !== "none" && (
+                <InlineBanner banner={weightFeedback} />
+              )}
+            </View>
           </View>
         </ScrollView>
         <Footer />
@@ -350,140 +571,351 @@ export default function FileUpload() {
   );
 }
 
+function InlineBanner({ banner }: { banner: Exclude<FeedbackBanner, { kind: "none" }> }) {
+  const isError = banner.kind === "error";
+  const isSuccess = banner.kind === "success";
+
+  const bgColor = isError
+    ? "#FEECEC"
+    : isSuccess
+      ? colors.successSoft
+      : colors.panel;
+  const borderColor = isError
+    ? colors.error
+    : isSuccess
+      ? colors.success
+      : colors.primaryBorder;
+  const textColor = isError
+    ? "#8A1C1C"
+    : isSuccess
+      ? colors.green
+      : colors.primaryDark;
+
+  const Icon = isError
+    ? AlertCircle
+    : isSuccess
+      ? CheckCircle2
+      : Clock;
+
+  return (
+    <View style={[styles.banner, { backgroundColor: bgColor, borderColor }]}>
+      <Icon size={15} color={textColor} />
+      <Text style={[styles.bannerText, { color: textColor }]}>
+        {banner.message}
+      </Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  scroll: { flex: 1 },
+  root: {
+    flex: 1,
+    flexDirection: "row",
+    backgroundColor: colors.bg,
+  },
+  mainColumn: {
+    flex: 1,
+  },
+  scroll: {
+    flex: 1,
+  },
   container: {
     padding: 24,
-    paddingBottom: 60,
-    maxWidth: 1200,
+    paddingBottom: 80,
+    maxWidth: 1120,
     width: "100%",
     alignSelf: "center",
+    gap: 18,
   },
   containerMobile: {
-    padding: 16, // Reduce padding on mobile to give more room for content
+    padding: 14,
+    paddingBottom: 90,
   },
   columnLayout: {
     flexDirection: "column",
     alignItems: "stretch",
+  },
+  heroCard: {
+    backgroundColor: colors.navy,
+    borderRadius: 20,
+    padding: 22,
     gap: 16,
   },
-
-  // Top Header
-  topHeader: {
+  heroCardMobile: {
+    padding: 16,
+  },
+  heroTopRow: {
     flexDirection: "row",
-    justifyContent: "center",
+    flexWrap: "wrap",
     alignItems: "center",
-    marginBottom: 16,
-    marginTop: 10,
-  },
-  titleArea: { flexDirection: "row", alignItems: "center" },
-  heartIconContainer: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    backgroundColor: "#E3F2FD",
-    justifyContent: "center",
-    alignItems: "center",
-    marginRight: 16,
-  },
-  pageTitle: {
-    fontSize: 28, // Slightly smaller base font
-    fontWeight: "bold",
-    color: "#111827",
-    fontFamily: "Atkinson Hyperlegible",
-  },
-  pageSubtitle: {
-    fontSize: 14,
-    color: "#6B7280",
-    marginTop: 4,
-    fontFamily: "Atkinson Hyperlegible",
-  },
-
-  // Date Picker
-  datePickerContainer: {
-    alignItems: "center",
-    marginBottom: 24,
-  },
-  datePicker: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#FFFFFF",
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: "#E5E7EB",
-    width: "100%",
-    maxWidth: 300,
     justifyContent: "space-between",
+    gap: 10,
   },
-  arrowHitbox: {
-    paddingHorizontal: 12,
-    paddingVertical: 4,
+  heroBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: "rgba(255,255,255,0.12)",
+    paddingVertical: 5,
+    paddingHorizontal: 10,
+    borderRadius: 999,
   },
-  dateArrow: { fontSize: 20, color: colors.secondary, fontWeight: "bold" },
-  dateText: {
-    fontSize: 16,
-    fontWeight: "bold",
-    color: colors.secondary,
-    fontFamily: "Atkinson Hyperlegible",
-    textAlign: "center",
+  heroBadgeText: {
+    color: colors.secondaryLight,
+    fontFamily: fonts.bold,
+    fontSize: fontsize.xs,
   },
-
-  // Card Base
+  datePill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: "rgba(255,255,255,0.1)",
+    paddingVertical: 5,
+    paddingHorizontal: 10,
+    borderRadius: 999,
+  },
+  dateArrowBtn: {
+    padding: 2,
+  },
+  datePillText: {
+    color: colors.white,
+    fontFamily: fonts.bold,
+    fontSize: fontsize.xs,
+  },
+  todayChip: {
+    backgroundColor: colors.secondary,
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    marginLeft: 4,
+  },
+  todayChipText: {
+    color: colors.white,
+    fontFamily: fonts.bold,
+    fontSize: 11,
+  },
+  heroContentRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+  },
+  heroIconCircle: {
+    width: 54,
+    height: 54,
+    borderRadius: 27,
+    backgroundColor: colors.secondary,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  heroTextCol: {
+    flex: 1,
+    gap: 4,
+  },
+  heroTitle: {
+    color: colors.white,
+    fontFamily: fonts.bold,
+    fontSize: fontsize.xl,
+  },
+  heroSubtitle: {
+    color: colors.onDark,
+    fontFamily: fonts.regular,
+    fontSize: fontsize.sm,
+    lineHeight: 20,
+  },
+  progressSection: {
+    gap: 6,
+  },
+  progressLabelRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  progressLabel: {
+    color: colors.onDark,
+    fontFamily: fonts.regular,
+    fontSize: fontsize.xs,
+  },
+  progressPct: {
+    color: colors.secondaryLight,
+    fontFamily: fonts.bold,
+    fontSize: fontsize.xs,
+  },
+  progressTrack: {
+    height: 8,
+    borderRadius: 999,
+    backgroundColor: "rgba(255,255,255,0.16)",
+    overflow: "hidden",
+  },
+  progressFill: {
+    height: "100%",
+    borderRadius: 999,
+    backgroundColor: colors.secondary,
+  },
   card: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 12,
+    backgroundColor: colors.white,
+    borderRadius: 18,
     padding: 20,
-    marginBottom: 20,
     borderWidth: 1,
-    borderColor: "#E5E7EB",
+    borderColor: colors.border,
+    gap: 14,
   },
-  cardHeader: {
+  cardHeaderRow: {
     flexDirection: "row",
     alignItems: "flex-start",
-    marginBottom: 20,
+    justifyContent: "space-between",
+    gap: 12,
+  },
+  cardTitleGroup: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 12,
+  },
+  cardIconBox: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  tealIconBox: {
+    backgroundColor: colors.secondarySoft,
+  },
+  blueIconBox: {
+    backgroundColor: colors.primarySoft,
+  },
+  cardTextWrap: {
+    flex: 1,
+    gap: 3,
   },
   cardTitle: {
-    fontSize: 18,
-    fontWeight: "bold",
-    color: "#111827",
-    fontFamily: "Atkinson Hyperlegible",
+    fontFamily: fonts.bold,
+    fontSize: fontsize.lg,
+    color: colors.text,
   },
   cardSubtitle: {
-    fontSize: 14,
-    color: "#6B7280",
-    marginTop: 4,
-    fontFamily: "Atkinson Hyperlegible",
+    fontFamily: fonts.regular,
+    fontSize: fontsize.sm,
+    color: colors.textMuted,
+    lineHeight: 19,
   },
-
-  // Activity Sliders
-  activityRow: {
+  impactPill: {
+    backgroundColor: colors.secondarySoft,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  impactPillText: {
+    fontFamily: fonts.bold,
+    fontSize: 11,
+    color: colors.secondaryDark,
+  },
+  comingSoonBadge: {
     flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
+    gap: 4,
+    backgroundColor: colors.yellowBg,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  comingSoonText: {
+    fontFamily: fonts.bold,
+    fontSize: 11,
+    color: colors.yellowFg,
+  },
+  dropzone: {
+    borderWidth: 2,
+    borderStyle: "dashed",
+    borderColor: colors.secondary,
+    backgroundColor: colors.cardSoft,
+    borderRadius: 16,
+    paddingVertical: 26,
+    paddingHorizontal: 16,
+    alignItems: "center",
+    gap: 8,
+  },
+  dropzoneIconCircle: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: colors.secondarySoft,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  dropzoneTitle: {
+    fontFamily: fonts.bold,
+    fontSize: fontsize.md,
+    color: colors.text,
+    textAlign: "center",
+  },
+  dropzoneHint: {
+    fontFamily: fonts.regular,
+    fontSize: fontsize.xs,
+    color: colors.textMuted,
+    textAlign: "center",
+  },
+  filesList: {
+    gap: 8,
+  },
+  fileChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    backgroundColor: colors.panel,
+    borderWidth: 1,
+    borderColor: colors.primaryBorder,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  fileInfo: {
+    flex: 1,
+    gap: 2,
+  },
+  fileName: {
+    fontFamily: fonts.bold,
+    fontSize: fontsize.sm,
+    color: colors.text,
+  },
+  fileSize: {
+    fontFamily: fonts.regular,
+    fontSize: fontsize.xs,
+    color: colors.textMuted,
+  },
+  fileRemoveBtn: {
+    padding: 4,
+  },
+  activityGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
     gap: 12,
   },
   sliderCard: {
     flex: 1,
-    backgroundColor: "#E5E7EB",
-    borderRadius: 8,
+    minWidth: 190,
+    backgroundColor: colors.cardSoft,
+    borderRadius: 14,
     borderWidth: 1,
-    borderColor: "#D1D5DB",
-    paddingHorizontal: 16,
-    paddingTop: 10,
-    paddingBottom: 6,
+    borderColor: colors.border,
+    padding: 12,
+    gap: 4,
+  },
+  sliderHeader: {
+    flexDirection: "row",
     alignItems: "center",
+    gap: 6,
   },
   sliderTitle: {
-    fontSize: 14,
-    color: "#374151",
-    fontFamily: "Atkinson Hyperlegible",
-    textAlign: "center",
+    flex: 1,
+    fontFamily: fonts.bold,
+    fontSize: fontsize.sm,
+    color: colors.textMid,
   },
   sliderValue: {
-    fontWeight: "600",
-    color: "#111827",
+    fontFamily: fonts.bold,
+    fontSize: fontsize.sm,
+    color: colors.navy,
   },
   slider: {
     width: "100%",
@@ -492,152 +924,116 @@ const styles = StyleSheet.create({
   rangeLabels: {
     flexDirection: "row",
     justifyContent: "space-between",
-    paddingHorizontal: 4,
-    width: "100%",
-    marginTop: -5,
+    paddingHorizontal: 2,
   },
   rangeLabel: {
-    fontSize: 12,
-    color: "#6B7280",
-    fontFamily: "Atkinson Hyperlegible",
+    fontFamily: fonts.regular,
+    fontSize: fontsize.xs,
+    color: colors.textMuted,
   },
-
-  // Wearable
-  wearableRow: {
+  cardFooterRow: {
     flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-around",
+    justifyContent: "flex-end",
+  },
+  twoColRow: {
+    flexDirection: "row",
+    gap: 18,
+  },
+  halfCard: {
+    flex: 1,
   },
   wearableStats: {
     flexDirection: "row",
-    flex: 1,
-    justifyContent: "space-around",
+    gap: 10,
   },
-  statItem: { alignItems: "center" },
+  statTile: {
+    flex: 1,
+    backgroundColor: colors.panel,
+    borderRadius: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 10,
+    alignItems: "center",
+    gap: 4,
+  },
   statLabel: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: "#111827",
-    marginTop: 8,
-    fontFamily: "Atkinson Hyperlegible",
+    fontFamily: fonts.bold,
+    fontSize: fontsize.xs,
+    color: colors.textMuted,
   },
   statValue: {
-    fontSize: 16,
-    color: "#6B7280",
-    marginTop: 4,
-    fontFamily: "Atkinson Hyperlegible",
+    fontFamily: fonts.bold,
+    fontSize: fontsize.sm,
+    color: colors.navy,
   },
-  connectAction: { alignItems: "center", flex: 1 },
-  orText: {
-    fontSize: 12,
-    color: "#6B7280",
-    marginTop: 12,
-    fontFamily: "Atkinson Hyperlegible",
-  },
-  uploadLink: {
-    color: colors.primary || "#14B8A6",
-    textDecorationLine: "underline",
-  },
-  verticalDivider: {
-    width: 1,
-    height: "80%",
-    backgroundColor: "#E5E7EB",
-    marginHorizontal: 16,
-  },
-
-  // Upload
-  uploadArea: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: 10,
-  },
-  uploadActionContainer: { alignItems: "center", width: "100%" },
-  supportedText: {
-    fontSize: 12,
-    color: "#6B7280",
-    marginTop: 8,
-    fontFamily: "Atkinson Hyperlegible",
-  },
-  filesList: {
-    marginTop: 16,
-    borderTopWidth: 1,
-    borderTopColor: "#E5E7EB",
-    paddingTop: 16,
-  },
-  fileItem: { flexDirection: "row", alignItems: "center", marginBottom: 8 },
-  fileName: {
-    fontSize: 14,
-    color: "#111827",
-    fontFamily: "Atkinson Hyperlegible",
-  },
-
-  // Weigh-In
   weighInRow: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "flex-start",
+    gap: 10,
   },
   input: {
     flex: 1,
     height: 44,
-    backgroundColor: "#E5E7EB",
-    borderRadius: 8,
-    paddingHorizontal: 16,
-    marginRight: 16,
-    fontSize: 14,
-    color: "#111827",
-    fontFamily: "Atkinson Hyperlegible",
+    backgroundColor: colors.cardSoft,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    fontFamily: fonts.regular,
+    fontSize: fontsize.sm,
+    color: colors.text,
     borderWidth: 1,
-    borderColor: "#D1D5DB",
+    borderColor: colors.inputBorder,
   },
-
-  // Buttons
   primaryButton: {
-    backgroundColor: colors.primary || "#14B8A6",
-    flexDirection: "row",
+    backgroundColor: colors.primary,
     paddingVertical: 12,
-    paddingHorizontal: 24,
-    borderRadius: 8,
+    paddingHorizontal: 20,
+    borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
   },
   buttonText: {
-    color: "white",
-    fontWeight: "600",
-    fontSize: 14,
-    fontFamily: "Atkinson Hyperlegible",
+    color: colors.white,
+    fontFamily: fonts.bold,
+    fontSize: fontsize.sm,
+  },
+  secondaryButton: {
+    backgroundColor: colors.secondary,
+    paddingVertical: 10,
+    paddingHorizontal: 18,
+    borderRadius: 12,
+    alignItems: "center",
+  },
+  secondaryButtonText: {
+    color: colors.white,
+    fontFamily: fonts.bold,
+    fontSize: fontsize.sm,
   },
   outlineButton: {
-    borderWidth: 2,
-    borderColor: colors.primary || "#14B8A6",
-    paddingVertical: 10,
-    paddingHorizontal: 24,
-    borderRadius: 8,
+    borderWidth: 1.5,
+    borderColor: colors.primary,
+    paddingVertical: 11,
+    paddingHorizontal: 18,
+    borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
   },
   outlineButtonText: {
-    color: colors.primary || "#14B8A6",
-    fontWeight: "600",
-    fontSize: 14,
-    fontFamily: "Atkinson Hyperlegible",
+    color: colors.primary,
+    fontFamily: fonts.bold,
+    fontSize: fontsize.sm,
   },
-
-  // Info Banner
-  infoBanner: {
+  banner: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#E3F2FD",
-    padding: 16,
-    borderRadius: 8,
-    marginTop: 8,
-    justifyContent: "center",
+    gap: 8,
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
   },
-  infoText: {
-    color: "#1E88E5",
-    fontSize: 14,
-    fontWeight: "500",
-    fontFamily: "Atkinson Hyperlegible",
+  bannerText: {
+    flex: 1,
+    fontFamily: fonts.regular,
+    fontSize: fontsize.xs,
+    lineHeight: 17,
   },
 });
