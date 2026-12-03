@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Image,
+  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -26,6 +27,9 @@ import {
   buildBloodPressureMetric,
   buildMetric,
   buildWeeklyWearableMetric,
+  getMetricHistory,
+  type MetricDefinition,
+  type MetricHistoryPoint,
   type MetricView,
 } from "@/lib/biomarkerUtils";
 
@@ -35,13 +39,28 @@ type MetricGroupProps = {
   hiddenMetrics: string[];
 };
 
+const cardiovascularDefinitions: MetricDefinition[] = [
+  { key: "APOB", label: "Apolipoprotein B", unit: "mg/dL", aliases: ["APOB", "APO B", "APOLIPOPROTEIN B"], direction: "lower" },
+  { key: "LPA", label: "Lipoprotein(a)", unit: "nmol/L", aliases: ["LPA", "LP(A)", "LIPOPROTEIN(A)"], direction: "lower" },
+  { key: "NONHDL", label: "Non-HDL Cholesterol", unit: "mg/dL", aliases: ["NONHDL", "NON-HDL", "NON-HDL-C", "NON HDL C"], direction: "lower" },
+  { key: "HDLC", label: "HDL Cholesterol", unit: "mg/dL", aliases: ["HDLC", "HDL-C", "HDL CHOLESTEROL"], direction: "higher" },
+  { key: "TG", label: "Triglycerides", unit: "mg/dL", aliases: ["TG", "TRIGLYCERIDES"], direction: "lower" },
+  { key: "HSCRP", label: "High-Sensitivity CRP", unit: "mg/L", aliases: ["HSCRP", "HS-CRP", "HS CRP"], direction: "lower" },
+  { key: "VO2", label: "VO₂ Max", unit: "mL/kg/min", aliases: ["VO2", "VO2MAX", "VO2 MAX", "VO₂ MAX"], direction: "higher" },
+];
+
+const chartDefinitions: MetricDefinition[] = [
+  ...cardiovascularDefinitions,
+  { key: "SBP", label: "Systolic Blood Pressure", unit: "mmHg", aliases: ["SBP", "SYSTOLIC"], direction: "lower" },
+  { key: "DBP", label: "Diastolic Blood Pressure", unit: "mmHg", aliases: ["DBP", "DIASTOLIC"], direction: "lower" },
+];
+
 function MetricGroup({ title, metrics, hiddenMetrics }: MetricGroupProps) {
   const [showHidden, setShowHidden] = useState(false);
 
   return (
     <View style={styles.dashboardSection}>
       <Text style={styles.sectionTitle}>{title}</Text>
-
       {metrics.length > 0 ? (
         <View style={styles.metricsGrid}>
           {metrics.map((metric) => (
@@ -76,7 +95,6 @@ function MetricGroup({ title, metrics, hiddenMetrics }: MetricGroupProps) {
               {showHidden ? "⌃  Hide" : "⌄  Show"} hidden metrics ({hiddenMetrics.length})
             </Text>
           </Pressable>
-
           {showHidden ? (
             <View style={styles.hiddenMetricsList}>
               {hiddenMetrics.map((metric) => (
@@ -114,14 +132,191 @@ function WearableMetric({ metric, label, unit, symbol }: WearableMetricProps) {
             <Text style={styles.wearableUnit}>{unit}</Text>
           </View>
           <Text style={styles.wearableChange}>
-            {metric.change
-              ? `${metric.change} ${metric.changeLabel}`
-              : "Not enough data for a weekly comparison"}
+            {metric.change ? `${metric.change} ${metric.changeLabel}` : "Not enough data for a weekly comparison"}
           </Text>
         </>
       ) : (
         <Text style={styles.wearableUnavailable}>No wearable data yet</Text>
       )}
+    </View>
+  );
+}
+
+type TrendChartProps = {
+  options: Array<{ definition: MetricDefinition; history: MetricHistoryPoint[] }>;
+  selectedKey: string;
+  onSelect: (key: string) => void;
+};
+
+function TrendChart({ options, selectedKey, onSelect }: TrendChartProps) {
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [chartWidth, setChartWidth] = useState(0);
+  const [activePointIndex, setActivePointIndex] = useState<number | null>(null);
+  const selected = options.find((option) => option.definition.key === selectedKey) ?? options[0];
+  const history = selected?.history ?? [];
+  const values = history.map((point) => point.value);
+  const rawMin = values.length ? Math.min(...values) : 0;
+  const rawMax = values.length ? Math.max(...values) : 0;
+  const range = rawMax - rawMin || Math.max(Math.abs(rawMax) * 0.08, 1);
+  const axisMin = rawMin - range * 0.12;
+  const axisMax = rawMax + range * 0.12;
+  const chartHeight = 126;
+  const plotWidth = Math.max(chartWidth, 0);
+  const points = values.map((value, index) => ({
+    x: values.length > 1
+      ? 8 + (index / (values.length - 1)) * Math.max(plotWidth - 16, 0)
+      : plotWidth / 2,
+    y: chartHeight - 10 - ((value - axisMin) / (axisMax - axisMin || 1)) * (chartHeight - 20),
+  }));
+  const formatAxisValue = (value: number) =>
+    Number.isInteger(value) ? String(value) : Number(value.toFixed(1)).toString();
+  const activePoint = activePointIndex === null ? null : history[activePointIndex];
+  const activePosition = activePointIndex === null ? null : points[activePointIndex];
+
+  return (
+    <View style={styles.trendSection}>
+      <Text style={styles.sectionTitle}>Trends</Text>
+      <View style={styles.trendOuterContainer}>
+        <View style={styles.trendInnerContainer}>
+          <View style={styles.trendHeader}>
+            <View style={styles.trendHeadingGroup}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Selected biomarker: ${selected?.definition.label ?? "Choose biomarker"}. Change selection.`}
+                onPress={() => setPickerOpen(true)}
+                style={styles.trendPicker}
+              >
+                <Text style={styles.trendPickerText} numberOfLines={1}>
+                  {selected ? `${selected.definition.label} Trend` : "Select biomarker"}
+                </Text>
+                <Text style={styles.trendPickerChevron}>⌄</Text>
+              </Pressable>
+              <Text style={styles.trendSubtitle}>Historical measurements</Text>
+            </View>
+          </View>
+
+          {selected && history.length > 0 ? (
+            history.length > 1 ? (
+              <>
+                <View style={styles.chartContentRow}>
+                  <View style={styles.chartAxisLabels}>
+                    <Text style={styles.chartAxisLabel}>{formatAxisValue(rawMax)}</Text>
+                    <Text style={styles.chartAxisLabel}>{formatAxisValue((rawMax + rawMin) / 2)}</Text>
+                    <Text style={styles.chartAxisLabel}>{formatAxisValue(rawMin)}</Text>
+                  </View>
+                  <View
+                    style={styles.chartPlot}
+                    onLayout={(event) => setChartWidth(event.nativeEvent.layout.width)}
+                  >
+                    {points.slice(0, -1).map((point, index) => {
+                      const next = points[index + 1];
+                      const dx = next.x - point.x;
+                      const dy = next.y - point.y;
+                      const length = Math.sqrt(dx * dx + dy * dy);
+                      return (
+                        <View
+                          key={`${selected.definition.key}-${index}`}
+                          style={[
+                            styles.chartSegment,
+                            {
+                              left: (point.x + next.x) / 2 - length / 2,
+                              top: (point.y + next.y) / 2 - 1,
+                              width: length,
+                              transform: [{ rotate: `${Math.atan2(dy, dx)}rad` }],
+                            },
+                          ]}
+                        />
+                      );
+                    })}
+                    {points.map((point, index) => (
+                      <Pressable
+                        key={`${selected.definition.key}-point-${index}`}
+                        accessibilityRole="button"
+                        accessibilityLabel={`${history[index].value} ${selected.definition.unit}, ${history[index].dateLabel}`}
+                        onHoverIn={() => setActivePointIndex(index)}
+                        onHoverOut={() => setActivePointIndex(null)}
+                        onPress={() => setActivePointIndex((current) => current === index ? null : index)}
+                        style={[
+                          styles.chartPointHitArea,
+                          { left: point.x - 11, top: point.y - 11 },
+                        ]}
+                      >
+                        <View
+                          style={[
+                            styles.chartPoint,
+                            activePointIndex === index && styles.chartPointActive,
+                          ]}
+                        />
+                      </Pressable>
+                    ))}
+                    {activePoint && activePosition ? (
+                      <View
+                        pointerEvents="none"
+                        style={[
+                          styles.chartTooltip,
+                          {
+                            left: Math.max(0, Math.min(activePosition.x - 55, Math.max(chartWidth - 112, 0))),
+                            top: Math.max(activePosition.y - 52, 0),
+                          },
+                        ]}
+                      >
+                        <Text style={styles.chartTooltipValue}>
+                          {formatAxisValue(activePoint.value)} {selected.definition.unit}
+                        </Text>
+                        <Text style={styles.chartTooltipDate}>{activePoint.dateLabel}</Text>
+                      </View>
+                    ) : null}
+                  </View>
+                </View>
+                <View style={styles.chartDateRow}>
+                  <Text style={styles.chartDate}>{history[0].dateLabel}</Text>
+                  {history.length > 2 ? (
+                    <Text style={styles.chartDate}>{history[Math.floor((history.length - 1) / 2)].dateLabel}</Text>
+                  ) : null}
+                  <Text style={styles.chartDate}>{history[history.length - 1].dateLabel}</Text>
+                </View>
+              </>
+            ) : (
+              <View style={styles.singleMeasurement}>
+                <Text style={styles.singleMeasurementValue}>
+                  {formatAxisValue(history[0].value)} {selected.definition.unit}
+                </Text>
+                <Text style={styles.singleMeasurementDate}>{history[0].dateLabel}</Text>
+                <Text style={styles.emptyMessage}>Add another measurement to see a trend.</Text>
+              </View>
+            )
+          ) : (
+            <Text style={styles.emptyMessage}>No measurements are available for the selected biomarker.</Text>
+          )}
+        </View>
+      </View>
+
+      <Modal visible={pickerOpen} transparent animationType="fade" onRequestClose={() => setPickerOpen(false)}>
+        <Pressable style={styles.modalBackdrop} onPress={() => setPickerOpen(false)}>
+          <Pressable style={styles.pickerModal} onPress={() => undefined}>
+            <Text style={styles.pickerTitle}>Choose a biomarker</Text>
+            <ScrollView style={styles.pickerOptions}>
+              {options.map((option) => (
+                <Pressable
+                  key={option.definition.key}
+                  onPress={() => {
+                    onSelect(option.definition.key);
+                    setActivePointIndex(null);
+                    setPickerOpen(false);
+                  }}
+                  style={styles.pickerOption}
+                >
+                  <Text style={styles.pickerOptionText}>{option.definition.label}</Text>
+                  {option.definition.key === selected?.definition.key ? <Text style={styles.pickerSelected}>Selected</Text> : null}
+                </Pressable>
+              ))}
+            </ScrollView>
+            <Pressable onPress={() => setPickerOpen(false)} style={styles.pickerClose}>
+              <Text style={styles.pickerCloseText}>Close</Text>
+            </Pressable>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </View>
   );
 }
@@ -132,38 +327,37 @@ export default function Dashboard() {
   const [biomarkers, setBiomarkers] = useState<Biomarker[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
+  const [selectedChartKey, setSelectedChartKey] = useState("APOB");
 
   useEffect(() => {
     let isCurrent = true;
 
-    async function loadCurrentUser() {
-      try {
-        const credentials = await getApiCredentials(API_AUDIENCE);
-        const profile = await getCurrentUser(credentials.accessToken);
-        if (isCurrent) {
-          setFirstName(profile.first_name.trim() || null);
-        }
-      } catch (error) {
-        console.error("Failed to load authenticated MeSquared user:", error);
-      }
-    }
-
-    void loadCurrentUser();
-    return () => { isCurrent = false; };
-  }, [getApiCredentials]);
-
-  useEffect(() => {
-    let isCurrent = true;
-
-    async function loadBiomarkers() {
+    async function loadDashboardData() {
       setIsLoading(true);
       setLoadError(false);
       try {
         const credentials = await getApiCredentials(API_AUDIENCE);
-        const data = await getBiomarkers(credentials.accessToken);
-        if (isCurrent) setBiomarkers(data);
+        const [userResult, biomarkerResult] = await Promise.allSettled([
+          getCurrentUser(credentials.accessToken),
+          getBiomarkers(credentials.accessToken),
+        ]);
+
+        if (!isCurrent) return;
+        if (userResult.status === "fulfilled") {
+          setFirstName(userResult.value.first_name?.trim() || null);
+        } else {
+          console.error("Failed to load authenticated MeSquared user:", userResult.reason);
+        }
+
+        if (biomarkerResult.status === "fulfilled") {
+          setBiomarkers(biomarkerResult.value);
+        } else {
+          console.error("Failed to load authenticated patient biomarkers:", biomarkerResult.reason);
+          setLoadError(true);
+          setBiomarkers([]);
+        }
       } catch (error) {
-        console.error("Failed to load authenticated patient biomarkers:", error);
+        console.error("Failed to authenticate dashboard requests:", error);
         if (isCurrent) {
           setLoadError(true);
           setBiomarkers([]);
@@ -173,28 +367,22 @@ export default function Dashboard() {
       }
     }
 
-    void loadBiomarkers();
+    void loadDashboardData();
     return () => { isCurrent = false; };
   }, [getApiCredentials]);
 
   const dailyMetrics = useMemo(() => {
     const rhr = buildWeeklyWearableMetric(biomarkers, {
-      key: "RHR",
-      label: "Resting Heart Rate",
-      unit: "bpm",
-      aliases: ["RHR", "RESTING HEART RATE"],
-      direction: "neutral",
+      key: "RHR", label: "Resting Heart Rate", unit: "bpm",
+      aliases: ["RHR", "RESTING HEART RATE"], direction: "neutral",
     });
     const hrv = buildWeeklyWearableMetric(biomarkers, {
-      key: "HRV",
-      label: "Heart Rate Variability",
-      unit: "ms",
-      aliases: ["HRV", "HRV-RM", "HRV RM", "HEART RATE VARIABILITY"],
-      direction: "neutral",
+      key: "HRV", label: "Heart Rate Variability", unit: "ms",
+      aliases: ["HRV", "HRV-RM", "HRV RM", "HEART RATE VARIABILITY"], direction: "neutral",
     });
-
     return {
-      metrics: [rhr, hrv].filter((item): item is MetricView => item !== null),
+      rhr,
+      hrv,
       hidden: [
         ...(rhr ? [] : ["Resting Heart Rate"]),
         ...(hrv ? [] : ["Heart Rate Variability"]),
@@ -203,31 +391,36 @@ export default function Dashboard() {
   }, [biomarkers]);
 
   const cardiovascularMetrics = useMemo(() => {
-    const definitions = [
-      { key: "APOB", label: "Apolipoprotein B", unit: "mg/dL", aliases: ["APOB", "APO B", "APOLIPOPROTEIN B"], direction: "lower" as const },
-      { key: "LPA", label: "Lipoprotein(a)", unit: "nmol/L", aliases: ["LPA", "LP(A)", "LIPOPROTEIN(A)"], direction: "lower" as const },
-      { key: "NONHDL", label: "Non-HDL Cholesterol", unit: "mg/dL", aliases: ["NONHDL", "NON-HDL", "NON-HDL-C", "NON HDL C"], direction: "lower" as const },
-      { key: "HDLC", label: "HDL Cholesterol", unit: "mg/dL", aliases: ["HDLC", "HDL-C", "HDL CHOLESTEROL"], direction: "higher" as const },
-      { key: "TG", label: "Triglycerides", unit: "mg/dL", aliases: ["TG", "TRIGLYCERIDES"], direction: "lower" as const },
-      { key: "HSCRP", label: "High-Sensitivity CRP", unit: "mg/L", aliases: ["HSCRP", "HS-CRP", "HS CRP"], direction: "lower" as const },
-      { key: "VO2", label: "VO₂ Max", unit: "mL/kg/min", aliases: ["VO2", "VO2MAX", "VO2 MAX", "VO₂ MAX"], direction: "higher" as const },
-    ];
-
-    const regularMetrics = definitions
+    const regularMetrics = cardiovascularDefinitions
       .map((definition) => buildMetric(biomarkers, definition))
       .filter((item): item is MetricView => item !== null);
     const bloodPressure = buildBloodPressureMetric(biomarkers);
     const metrics = bloodPressure ? [...regularMetrics, bloodPressure] : regularMetrics;
-    const hidden = definitions
+    const hidden = cardiovascularDefinitions
       .filter((definition) => !buildMetric(biomarkers, definition))
       .map((definition) => definition.label);
-
     if (!bloodPressure) hidden.push("Blood Pressure (systolic / diastolic)");
 
     const order = ["APOB", "LPA", "NONHDL", "HDLC", "TG", "BLOOD_PRESSURE", "HSCRP", "VO2"];
     metrics.sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key));
     return { metrics, hidden };
   }, [biomarkers]);
+
+  const chartOptions = useMemo(
+    () => chartDefinitions
+      .map((definition) => ({
+        definition,
+        history: getMetricHistory(biomarkers, [definition.key, ...definition.aliases]),
+      }))
+      .filter((option) => option.history.length > 0),
+    [biomarkers],
+  );
+
+  useEffect(() => {
+    if (chartOptions.length > 0 && !chartOptions.some((option) => option.definition.key === selectedChartKey)) {
+      setSelectedChartKey(chartOptions[0].definition.key);
+    }
+  }, [chartOptions, selectedChartKey]);
 
   return (
     <View style={styles.container}>
@@ -236,27 +429,24 @@ export default function Dashboard() {
         <Header />
         <View style={styles.mainContent}>
           <View style={styles.twinColumn}>
-            <Text style={styles.twinHeading}>
-              {firstName ? `${firstName}'s Twin` : "Your Twin"}
-            </Text>
+            <Text style={styles.twinHeading}>{firstName ? `${firstName}'s Twin` : "Your Twin"}</Text>
             <Image
-              source={require("@/../assets/images/female_medium.png")}
+              source={require("@/../assets/images/male_medium.png")}
               style={styles.twinImage}
               resizeMode="contain"
             />
-
             <View style={styles.wearableSection}>
               <Text style={styles.wearableSectionTitle}>Wearables</Text>
               <View style={styles.wearableMetricsRow}>
                 <WearableMetric
-                  metric={isLoading || loadError ? null : dailyMetrics.metrics.find((item) => item.key === "RHR") ?? null}
+                  metric={isLoading || loadError ? null : dailyMetrics.rhr}
                   label="Resting HR"
                   unit="bpm"
                   symbol="♥"
                 />
                 <View style={styles.wearableVerticalDivider} />
                 <WearableMetric
-                  metric={isLoading || loadError ? null : dailyMetrics.metrics.find((item) => item.key === "HRV") ?? null}
+                  metric={isLoading || loadError ? null : dailyMetrics.hrv}
                   label="HRV"
                   unit="ms"
                   symbol="⌁"
@@ -265,20 +455,14 @@ export default function Dashboard() {
             </View>
           </View>
 
-          <ScrollView
-            style={styles.dashboardScroll}
-            contentContainerStyle={styles.dashboardScrollContent}
-            showsVerticalScrollIndicator
-          >
+          <ScrollView style={styles.dashboardScroll} contentContainerStyle={styles.dashboardScrollContent} showsVerticalScrollIndicator>
             {isLoading ? (
               <View style={styles.loadingState}>
                 <ActivityIndicator color={colors.primary} />
                 <Text style={styles.emptyMessage}>Loading your health measurements...</Text>
               </View>
             ) : loadError ? (
-              <Text style={styles.errorMessage}>
-                We couldn't load your health measurements. Please try again later.
-              </Text>
+              <Text style={styles.errorMessage}>We couldn't load your health measurements. Please try again later.</Text>
             ) : (
               <>
                 <MetricGroup
@@ -286,6 +470,7 @@ export default function Dashboard() {
                   metrics={cardiovascularMetrics.metrics}
                   hiddenMetrics={cardiovascularMetrics.hidden}
                 />
+                <TrendChart options={chartOptions} selectedKey={selectedChartKey} onSelect={setSelectedChartKey} />
               </>
             )}
           </ScrollView>
@@ -297,185 +482,75 @@ export default function Dashboard() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    flexDirection: "row",
-    backgroundColor: colors.background,
-  },
-  nonNavContent: {
-    flex: 1,
-    minWidth: 0,
-  },
-  mainContent: {
-    flex: 1,
-    minHeight: 0,
-    flexDirection: "row",
-    backgroundColor: colors.background,
-  },
+  container: { flex: 1, flexDirection: "row", backgroundColor: colors.background },
+  nonNavContent: { flex: 1, minWidth: 0 },
+  mainContent: { flex: 1, minHeight: 0, flexDirection: "row", backgroundColor: colors.background },
   twinColumn: {
-    width: "26%",
-    minWidth: 230,
-    maxWidth: 360,
-    minHeight: 0,
-    borderRightWidth: 1,
-    borderRightColor: "#F0F0F0",
-    padding: 18,
-    alignItems: "stretch",
+    width: "26%", minWidth: 230, maxWidth: 360, minHeight: 0,
+    borderRightWidth: 1, borderRightColor: "#F0F0F0", padding: 18, alignItems: "stretch",
   },
-  twinHeading: {
-    fontFamily: fonts.bold,
-    fontSize: 18,
-    color: colors.black1,
-    marginBottom: 4,
-  },
-  twinImage: {
-    flex: 1,
-    width: "100%",
-    minHeight: 150,
-    maxHeight: 430,
-    marginVertical: 8,
-  },
-  wearableSection: {
-    marginTop: 12,
-    paddingHorizontal: 2,
-    gap: 10,
-  },
-  wearableSectionTitle: {
-    fontFamily: fonts.bold,
-    fontSize: 12,
-    color: colors.gray3,
-  },
-  wearableMetricsRow: {
-    flexDirection: "row",
-    alignItems: "stretch",
-    gap: 10,
-  },
-  wearableMetric: {
-    flex: 1,
-    minWidth: 0,
-    gap: 4,
-  },
-  wearableIconRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-  },
-  wearableIcon: {
-    fontSize: 12,
-    color: colors.primary,
-  },
-  wearableMetricLabel: {
-    fontFamily: fonts.regular,
-    fontSize: 10,
-    color: colors.gray3,
-  },
-  wearableValueRow: {
-    flexDirection: "row",
-    alignItems: "baseline",
-    gap: 4,
-  },
-  wearableValue: {
-    fontFamily: fonts.bold,
-    fontSize: 22,
-    color: colors.black1,
-  },
-  wearableUnit: {
-    fontFamily: fonts.regular,
-    fontSize: 10,
-    color: colors.gray3,
-  },
-  wearableChange: {
-    fontFamily: fonts.regular,
-    fontSize: 9,
-    lineHeight: 13,
-    color: colors.gray3,
-  },
-  wearableUnavailable: {
-    fontFamily: fonts.regular,
-    fontSize: 10,
-    color: colors.gray3,
-  },
-  wearableVerticalDivider: {
-    width: StyleSheet.hairlineWidth,
-    backgroundColor: colors.gray5,
-    marginHorizontal: 1,
-  },
-  dashboardScroll: {
-    flex: 1,
-    minWidth: 0,
-  },
-  dashboardScrollContent: {
-    paddingHorizontal: 32,
-    paddingTop: 24,
-    paddingBottom: 32,
-    gap: 28,
-  },
-  dashboardSection: {
-    width: "100%",
-    gap: 12,
-  },
-  sectionTitle: {
-    fontFamily: fonts.bold,
-    fontSize: 16,
-    fontWeight: "700",
-    color: colors.black1,
-  },
-  metricsGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    alignContent: "flex-start",
-    justifyContent: "flex-start",
-    gap: 12,
-  },
-  hiddenMetricsContainer: {
-    marginTop: 2,
-  },
-  hiddenMetricsToggle: {
-    alignSelf: "flex-start",
-    paddingVertical: 6,
-  },
-  hiddenMetricsToggleText: {
-    color: colors.primary,
-    fontFamily: fonts.regular,
-    fontSize: 13,
-  },
-  hiddenMetricsList: {
-    marginTop: 6,
-    padding: 12,
-    borderRadius: 12,
-    backgroundColor: "#F7F8FA",
-    gap: 10,
-  },
-  hiddenMetricRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    gap: 12,
-  },
-  hiddenMetricName: {
-    fontFamily: fonts.regular,
-    fontSize: 12,
-    color: colors.black1,
-  },
-  hiddenMetricStatus: {
-    fontFamily: fonts.regular,
-    fontSize: 11,
-    color: colors.gray3,
-  },
-  emptyMessage: {
-    fontFamily: fonts.regular,
-    fontSize: 13,
-    color: colors.gray3,
-  },
-  errorMessage: {
-    fontFamily: fonts.regular,
-    fontSize: 13,
-    color: colors.warning,
-  },
-  loadingState: {
-    minHeight: 180,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 12,
-  },
+  twinHeading: { fontFamily: fonts.bold, fontSize: 18, color: colors.black1, marginBottom: 4 },
+  twinImage: { flex: 1, width: "100%", minHeight: 150, maxHeight: 430, marginVertical: 8 },
+  wearableSection: { marginTop: 12, paddingHorizontal: 2, gap: 10 },
+  wearableSectionTitle: { fontFamily: fonts.bold, fontSize: 12, color: colors.gray3 },
+  wearableMetricsRow: { flexDirection: "row", alignItems: "stretch", gap: 10 },
+  wearableMetric: { flex: 1, minWidth: 0, gap: 4 },
+  wearableIconRow: { flexDirection: "row", alignItems: "center", gap: 5 },
+  wearableIcon: { fontSize: 12, color: colors.primary },
+  wearableMetricLabel: { fontFamily: fonts.regular, fontSize: 10, color: colors.gray3 },
+  wearableValueRow: { flexDirection: "row", alignItems: "baseline", gap: 4 },
+  wearableValue: { fontFamily: fonts.bold, fontSize: 22, color: colors.black1 },
+  wearableUnit: { fontFamily: fonts.regular, fontSize: 10, color: colors.gray3 },
+  wearableChange: { fontFamily: fonts.regular, fontSize: 9, lineHeight: 13, color: colors.gray3 },
+  wearableUnavailable: { fontFamily: fonts.regular, fontSize: 10, color: colors.gray3 },
+  wearableVerticalDivider: { width: StyleSheet.hairlineWidth, backgroundColor: colors.gray5, marginHorizontal: 1 },
+  dashboardScroll: { flex: 1, minWidth: 0 },
+  dashboardScrollContent: { paddingHorizontal: 32, paddingTop: 24, paddingBottom: 32, gap: 28 },
+  dashboardSection: { width: "100%", gap: 12 },
+  sectionTitle: { fontFamily: fonts.bold, fontSize: 16, fontWeight: "700", color: colors.black1 },
+  metricsGrid: { flexDirection: "row", flexWrap: "wrap", alignContent: "flex-start", justifyContent: "flex-start", gap: 12 },
+  hiddenMetricsContainer: { marginTop: 2 },
+  hiddenMetricsToggle: { alignSelf: "flex-start", paddingVertical: 6 },
+  hiddenMetricsToggleText: { color: colors.primary, fontFamily: fonts.regular, fontSize: 13 },
+  hiddenMetricsList: { marginTop: 6, padding: 12, borderRadius: 12, backgroundColor: "#F7F8FA", gap: 10 },
+  hiddenMetricRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 12 },
+  hiddenMetricName: { fontFamily: fonts.regular, fontSize: 12, color: colors.black1 },
+  hiddenMetricStatus: { fontFamily: fonts.regular, fontSize: 11, color: colors.gray3 },
+  trendSection: { width: "100%", gap: 12 },
+  trendOuterContainer: { width: "100%", padding: 12, borderRadius: 20, borderWidth: 1, borderColor: "#E7E7E7", backgroundColor: colors.background },
+  trendInnerContainer: { width: "100%", minHeight: 214, paddingHorizontal: 18, paddingVertical: 16, borderRadius: 17, borderWidth: 1, borderColor: "#E7E7E7", backgroundColor: colors.background, gap: 12 },
+  trendHeader: { flexDirection: "row", alignItems: "flex-start", justifyContent: "flex-start" },
+  trendHeadingGroup: { alignItems: "flex-start", gap: 3, maxWidth: "100%" },
+  trendSubtitle: { fontFamily: fonts.regular, fontSize: 11, color: colors.gray3 },
+  trendPicker: { maxWidth: 320, flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 1 },
+  trendPickerText: { flexShrink: 1, fontFamily: fonts.bold, fontSize: 15, color: colors.black1 },
+  trendPickerChevron: { fontSize: 15, color: colors.gray3 },
+  chartContentRow: { flexDirection: "row", alignItems: "stretch", gap: 10 },
+  chartAxisLabels: { width: 34, height: 126, justifyContent: "space-between", alignItems: "flex-end", paddingVertical: 2 },
+  chartAxisLabel: { fontFamily: fonts.regular, fontSize: 10, color: colors.gray3 },
+  chartPlot: { flex: 1, height: 126, position: "relative", overflow: "visible" },
+  chartSegment: { position: "absolute", height: 2, borderRadius: 2, backgroundColor: "#559878" },
+  chartPointHitArea: { position: "absolute", width: 22, height: 22, alignItems: "center", justifyContent: "center", zIndex: 2 },
+  chartPoint: { width: 8, height: 8, borderRadius: 4, backgroundColor: "#559878", borderWidth: 1, borderColor: colors.background },
+  chartPointActive: { width: 12, height: 12, borderRadius: 6, backgroundColor: "#559878", borderWidth: 2, borderColor: colors.background },
+  chartTooltip: { position: "absolute", width: 112, paddingHorizontal: 9, paddingVertical: 7, borderRadius: 7, backgroundColor: "#303030", zIndex: 5, alignItems: "center" },
+  chartTooltipValue: { fontFamily: fonts.bold, fontSize: 11, color: "#FFFFFF" },
+  chartTooltipDate: { marginTop: 2, fontFamily: fonts.regular, fontSize: 10, color: "#FFFFFF" },
+  chartDateRow: { flexDirection: "row", justifyContent: "space-between", paddingLeft: 44 },
+  chartDate: { fontFamily: fonts.regular, fontSize: 10, color: colors.gray3 },
+  singleMeasurement: { minHeight: 110, justifyContent: "center", gap: 5 },
+  singleMeasurementValue: { fontFamily: fonts.bold, fontSize: 23, color: colors.black1 },
+  singleMeasurementDate: { fontFamily: fonts.regular, fontSize: 11, color: colors.gray3 },
+  modalBackdrop: { flex: 1, justifyContent: "center", alignItems: "center", padding: 24, backgroundColor: "rgba(0,0,0,0.35)" },
+  pickerModal: { width: "100%", maxWidth: 420, maxHeight: "75%", padding: 18, borderRadius: 14, backgroundColor: colors.background },
+  pickerTitle: { marginBottom: 12, fontFamily: fonts.bold, fontSize: 16, color: colors.black1 },
+  pickerOptions: { flexGrow: 0 },
+  pickerOption: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: 13, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.gray5 },
+  pickerOptionText: { fontFamily: fonts.regular, fontSize: 13, color: colors.black1 },
+  pickerSelected: { fontFamily: fonts.regular, fontSize: 11, color: colors.primary },
+  pickerClose: { alignSelf: "flex-end", paddingTop: 14, paddingHorizontal: 8 },
+  pickerCloseText: { fontFamily: fonts.bold, fontSize: 13, color: colors.primary },
+  emptyMessage: { fontFamily: fonts.regular, fontSize: 13, color: colors.gray3 },
+  errorMessage: { fontFamily: fonts.regular, fontSize: 13, color: colors.warning },
+  loadingState: { minHeight: 180, alignItems: "center", justifyContent: "center", gap: 12 },
 });

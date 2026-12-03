@@ -2,12 +2,18 @@ import type { Biomarker } from "@/services/api";
 import type { ChangeTone, MetricStatus } from "@/components/MetricCard";
 
 type Direction = "lower" | "higher" | "neutral";
-type MetricDefinition = {
+export type MetricDefinition = {
   key: string;
   label: string;
   unit: string;
   aliases: string[];
   direction: Direction;
+};
+
+export type MetricHistoryPoint = {
+  value: number;
+  measuredAt: number;
+  dateLabel: string;
 };
 
 export type MetricView = {
@@ -25,6 +31,7 @@ export type MetricView = {
 };
 
 type Measurement = { value: number; measuredAt: number };
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 function normalizeAbbreviation(value: string | undefined): string {
   return (value ?? "")
@@ -59,17 +66,13 @@ function getMeasurements(biomarkers: Biomarker[], aliases: string[]): Measuremen
       value: Number(item.value),
       measuredAt: item.measured_at ? new Date(item.measured_at).getTime() : NaN,
     }))
-    .filter((item) => Number.isFinite(item.value))
-    .sort((a, b) => {
-      if (!Number.isFinite(a.measuredAt)) return 1;
-      if (!Number.isFinite(b.measuredAt)) return -1;
-      return b.measuredAt - a.measuredAt;
-    });
+    .filter((item) => Number.isFinite(item.value) && Number.isFinite(item.measuredAt))
+    .sort((a, b) => b.measuredAt - a.measuredAt);
 }
 
 function getStatus(key: string, value: number): MetricStatus | null {
-  // Prototype thresholds only; validate against the team's selected clinical sources.
-  // HDL-C, RHR, HRV, and VO2 are not assigned universal statuses without personal context.
+  // Prototype thresholds only. Validate these against the clinical references selected by the team.
+  // No universal status is assigned here for HDL-C, RHR, HRV, or VO2.
   switch (key) {
     case "APOB":
       if (value < 70) return "optimal";
@@ -97,11 +100,11 @@ function getStatus(key: string, value: number): MetricStatus | null {
 }
 
 function getComparisonPeriod(latest: Measurement, previous: Measurement): string {
-  const daysApart = Math.abs(latest.measuredAt - previous.measuredAt) / (1000 * 60 * 60 * 24);
+  const daysApart = (latest.measuredAt - previous.measuredAt) / DAY_MS;
   if (daysApart >= 5 && daysApart <= 14) return "from last week";
   if (daysApart >= 20 && daysApart <= 60) return "from last month";
   if (daysApart >= 300 && daysApart <= 430) return "from last year";
-  return "from previous measurement";
+  return "since last measurement";
 }
 
 function getChange(
@@ -110,18 +113,12 @@ function getChange(
 ): Pick<MetricView, "change" | "changeTone" | "changeLabel"> {
   if (measurements.length < 2) return {};
   const [latest, previous] = measurements;
-
-  if (
-    !Number.isFinite(latest.measuredAt) ||
-    !Number.isFinite(previous.measuredAt) ||
-    previous.value === 0
-  ) return {};
+  if (previous.value === 0) return {};
 
   const percentage = ((latest.value - previous.value) / Math.abs(previous.value)) * 100;
   if (!Number.isFinite(percentage)) return {};
 
-  const sign = percentage > 0 ? "+" : percentage < 0 ? "−" : "";
-  const change = `${sign}${Math.abs(percentage).toFixed(1)}%`;
+  const change = `${percentage > 0 ? "+" : percentage < 0 ? "−" : ""}${Math.abs(percentage).toFixed(1)}%`;
   const changeLabel = getComparisonPeriod(latest, previous);
 
   if (Math.abs(percentage) < 0.05 || direction === "neutral") {
@@ -139,6 +136,24 @@ function getChange(
   };
 }
 
+function formatValue(value: number): string {
+  return Number.isInteger(value) ? String(value) : String(Number(value.toFixed(1)));
+}
+
+export function getMetricHistory(
+  biomarkers: Biomarker[],
+  aliases: string[],
+): MetricHistoryPoint[] {
+  return getMeasurements(biomarkers, aliases)
+    .slice()
+    .reverse()
+    .map((measurement) => ({
+      value: measurement.value,
+      measuredAt: measurement.measuredAt,
+      dateLabel: formatShortDate(measurement.measuredAt) ?? "",
+    }));
+}
+
 export function buildMetric(
   biomarkers: Biomarker[],
   definition: MetricDefinition,
@@ -150,41 +165,31 @@ export function buildMetric(
   return {
     key: definition.key,
     label: definition.label,
-    value: Number.isInteger(latest.value)
-      ? String(latest.value)
-      : String(Number(latest.value.toFixed(1))),
+    value: formatValue(latest.value),
     unit: definition.unit,
     status: getStatus(definition.key, latest.value),
     lastMeasuredAt: formatShortDate(latest.measuredAt),
     fullMeasuredAt: formatFullDate(latest.measuredAt),
-    trend: measurements
-      .slice(0, 6)
-      .reverse()
-      .map((measurement) => measurement.value),
+    trend: measurements.slice(0, 6).reverse().map((measurement) => measurement.value),
     ...getChange(measurements, definition.direction),
   };
 }
 
-
 /**
- * Uses the average of the latest 7 days and compares it with the average
- * of the immediately preceding 7-day window. Requires dated readings in
- * both windows; it never substitutes a single reading for a weekly average.
+ * Displays the average of the most recent 7-day window and compares it with
+ * the immediately preceding 7-day window. The windows are anchored to the
+ * newest wearable record, which also works with historical demo datasets.
  */
 export function buildWeeklyWearableMetric(
   biomarkers: Biomarker[],
   definition: MetricDefinition,
 ): MetricView | null {
-  const measurements = getMeasurements(biomarkers, [definition.key, ...definition.aliases])
-    .filter((item) => Number.isFinite(item.measuredAt));
-
+  const measurements = getMeasurements(biomarkers, [definition.key, ...definition.aliases]);
   if (measurements.length === 0) return null;
 
   const newestTimestamp = measurements[0].measuredAt;
-  const day = 24 * 60 * 60 * 1000;
-  const currentStart = newestTimestamp - 7 * day;
-  const previousStart = newestTimestamp - 14 * day;
-
+  const currentStart = newestTimestamp - 7 * DAY_MS;
+  const previousStart = newestTimestamp - 14 * DAY_MS;
   const currentWeek = measurements.filter(
     (item) => item.measuredAt > currentStart && item.measuredAt <= newestTimestamp,
   );
@@ -194,14 +199,12 @@ export function buildWeeklyWearableMetric(
 
   const average = (items: Measurement[]) =>
     items.reduce((sum, item) => sum + item.value, 0) / items.length;
-
   const currentAverage = average(currentWeek);
   const previousAverage = previousWeek.length > 0 ? average(previousWeek) : null;
   const percentage =
     previousAverage !== null && previousAverage !== 0
       ? ((currentAverage - previousAverage) / Math.abs(previousAverage)) * 100
       : null;
-
   const change = percentage === null
     ? undefined
     : `${percentage > 0 ? "+" : percentage < 0 ? "−" : ""}${Math.abs(percentage).toFixed(1)}%`;
@@ -209,19 +212,13 @@ export function buildWeeklyWearableMetric(
   return {
     key: definition.key,
     label: definition.label,
-    value: Number.isInteger(currentAverage)
-      ? String(currentAverage)
-      : String(Number(currentAverage.toFixed(1))),
+    value: formatValue(currentAverage),
     unit: definition.unit,
     status: null,
     lastMeasuredAt: formatShortDate(newestTimestamp),
     fullMeasuredAt: formatFullDate(newestTimestamp),
-    ...(change ? {
-      change,
-      changeTone: "neutral" as const,
-      changeLabel: "vs. previous week",
-    } : {}),
-    trend: currentWeek.slice(0, 6).reverse().map((item) => item.value),
+    trend: currentWeek.slice().reverse().map((item) => item.value),
+    ...(change ? { change, changeTone: "neutral" as const, changeLabel: "vs. previous week" } : {}),
   };
 }
 

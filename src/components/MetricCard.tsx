@@ -66,7 +66,6 @@ function Sparkline({ values }: { values: number[] }) {
         const dx = next.x - point.x;
         const dy = next.y - point.y;
         const length = Math.sqrt(dx * dx + dy * dy);
-        const angle = `${Math.atan2(dy, dx)}rad`;
         return (
           <View
             key={index}
@@ -76,7 +75,7 @@ function Sparkline({ values }: { values: number[] }) {
                 left: (point.x + next.x) / 2 - length / 2,
                 top: (point.y + next.y) / 2 - 1,
                 width: length,
-                transform: [{ rotate: angle }],
+                transform: [{ rotate: `${Math.atan2(dy, dx)}rad` }],
               },
             ]}
           />
@@ -102,46 +101,29 @@ export default function MetricCard({
   const statusStyle = status ? statusStyles[status] : null;
 
   return (
-    <View
-      style={[
-        styles.card,
-        { borderColor: statusStyle?.borderColor ?? colors.gray5 },
-      ]}
-    >
+    <View style={[styles.card, { borderColor: statusStyle?.borderColor ?? colors.gray5 }]}>
       <View style={styles.cardTopRow}>
-        <Text style={styles.label} numberOfLines={2}>
-          {label}
-        </Text>
+        <Text style={styles.label} numberOfLines={2}>{label}</Text>
         {statusStyle ? (
-          <Text
-            style={[
-              styles.statusBadge,
-              { color: statusStyle.color, backgroundColor: statusStyle.backgroundColor },
-            ]}
-          >
+          <Text style={[styles.statusBadge, { color: statusStyle.color, backgroundColor: statusStyle.backgroundColor }]}>
             {statusStyle.label}
           </Text>
         ) : null}
       </View>
 
       <Text style={styles.value} numberOfLines={1} adjustsFontSizeToFit>
-        {value}
-        {unit ? <Text style={styles.unit}> {unit}</Text> : null}
+        {value}{unit ? <Text style={styles.unit}> {unit}</Text> : null}
       </Text>
 
       <Sparkline values={trend} />
 
       <View style={styles.cardFooter}>
         <Text
-          style={[
-            styles.change,
-            { color: change ? changeColors[changeTone] : "transparent" },
-          ]}
+          style={[styles.change, { color: change ? changeColors[changeTone] : "transparent" }]}
           numberOfLines={1}
         >
           {change ? `${change} ${changeLabel ?? ""}` : " "}
         </Text>
-
         <Pressable
           accessibilityRole="text"
           accessibilityLabel={fullMeasuredAt ? `Last measured on ${fullMeasuredAt}` : "Measurement date unavailable"}
@@ -182,12 +164,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: 6,
   },
-  label: {
-    flex: 1,
-    fontFamily: fonts.regular,
-    fontSize: 12,
-    color: colors.gray3,
-  },
+  label: { flex: 1, fontFamily: fonts.regular, fontSize: 12, color: colors.gray3 },
   statusBadge: {
     flexShrink: 0,
     alignSelf: "flex-start",
@@ -198,35 +175,11 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     overflow: "hidden",
   },
-  value: {
-    marginTop: 7,
-    marginBottom: 2,
-    fontFamily: fonts.bold,
-    fontSize: 25,
-    color: colors.black1,
-  },
-  unit: {
-    fontFamily: fonts.regular,
-    fontSize: 11,
-    color: colors.gray3,
-  },
-  sparkline: {
-    height: 28,
-    width: "100%",
-    position: "relative",
-    overflow: "visible",
-    marginTop: 3,
-    marginBottom: 5,
-  },
-  chartPlaceholder: {
-    height: 28,
-  },
-  sparklineSegment: {
-    position: "absolute",
-    height: 2,
-    borderRadius: 2,
-    backgroundColor: colors.primary,
-  },
+  value: { marginTop: 7, marginBottom: 2, fontFamily: fonts.bold, fontSize: 25, color: colors.black1 },
+  unit: { fontFamily: fonts.regular, fontSize: 11, color: colors.gray3 },
+  sparkline: { height: 28, width: "100%", position: "relative", overflow: "visible", marginTop: 3, marginBottom: 5 },
+  chartPlaceholder: { height: 28 },
+  sparklineSegment: { position: "absolute", height: 2, borderRadius: 2, backgroundColor: colors.primary },
   cardFooter: {
     flexDirection: "row",
     alignItems: "center",
@@ -236,33 +189,9 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.gray5,
   },
-  change: {
-    flex: 1,
-    fontFamily: fonts.regular,
-    fontSize: 9,
-  },
-  dateWrapper: {
-    position: "relative",
-    alignItems: "flex-end",
-  },
-  date: {
-    fontFamily: fonts.regular,
-    fontSize: 10,
-    color: colors.gray3,
-  },
-  dateTooltip: {
-    position: "absolute",
-    bottom: 22,
-    right: 0,
-    width: 170,
-    padding: 8,
-    borderRadius: 6,
-    backgroundColor: colors.black1,
-    zIndex: 10,
-  },
-  dateTooltipText: {
-    color: "#FFFFFF",
-    fontFamily: fonts.regular,
-    fontSize: 10,
-  },
+  change: { flex: 1, fontFamily: fonts.regular, fontSize: 9 },
+  dateWrapper: { position: "relative", alignItems: "flex-end" },
+  date: { fontFamily: fonts.regular, fontSize: 10, color: colors.gray3 },
+  dateTooltip: { position: "absolute", bottom: 22, right: 0, width: 170, padding: 8, borderRadius: 6, backgroundColor: colors.black1, zIndex: 10 },
+  dateTooltipText: { color: "#FFFFFF", fontFamily: fonts.regular, fontSize: 10 },
 });
