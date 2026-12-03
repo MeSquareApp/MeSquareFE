@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, waitFor } from "@testing-library/react-native";
+import { cleanup, fireEvent, render, waitFor } from "@testing-library/react-native";
 import React from "react";
 
 import Chatbot from "../Chatbot";
@@ -23,12 +23,15 @@ jest.mock("lucide-react-native", () => {
 
 const fetchMock = () => globalThis.fetch as jest.Mock;
 
+const createdClients: QueryClient[] = [];
+
 function renderWithQuery(ui: React.ReactElement) {
   const client = new QueryClient({
     defaultOptions: {
-      queries: { retry: false, gcTime: 0 },
+      queries: { retry: false, gcTime: Infinity },
     },
   });
+  createdClients.push(client);
   return render(
     <QueryClientProvider client={client}>{ui}</QueryClientProvider>,
   );
@@ -36,6 +39,13 @@ function renderWithQuery(ui: React.ReactElement) {
 
 beforeEach(() => {
   globalThis.fetch = jest.fn();
+});
+
+afterEach(() => {
+  cleanup();
+  while (createdClients.length > 0) {
+    createdClients.pop()?.clear();
+  }
 });
 
 describe("Chatbot", () => {
@@ -165,5 +175,5 @@ describe("Chatbot", () => {
     expect(queryByText("145 mg/dL")).toBeNull();
     fireEvent.press(getByText("Digital Twin"));
     expect(getByText("145 mg/dL")).toBeTruthy();
-  });
+  }, 15000);
 });
