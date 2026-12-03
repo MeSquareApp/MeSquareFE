@@ -17,6 +17,7 @@ type MetricCardProps = {
   changeTone?: ChangeTone;
   changeLabel?: string;
   trend?: number[];
+  compact?: boolean;
 };
 
 const statusStyles = {
@@ -96,12 +97,17 @@ export default function MetricCard({
   changeTone = "neutral",
   changeLabel,
   trend = [],
+  compact = false,
 }: MetricCardProps) {
   const [showDateDetail, setShowDateDetail] = useState(false);
   const statusStyle = status ? statusStyles[status] : null;
 
   return (
-    <View style={[styles.card, { borderColor: statusStyle?.borderColor ?? colors.gray5 }]}>
+    <View style={[
+      styles.card,
+      compact && styles.compactCard,
+      { borderColor: statusStyle?.borderColor ?? colors.gray5 },
+    ]}>
       <View style={styles.cardTopRow}>
         <Text style={styles.label} numberOfLines={2}>{label}</Text>
         {statusStyle ? (
@@ -157,6 +163,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
     justifyContent: "space-between",
   },
+  compactCard: { flexBasis: "100%", minWidth: 0, flexGrow: 1 },
   cardTopRow: {
     minHeight: 25,
     flexDirection: "row",

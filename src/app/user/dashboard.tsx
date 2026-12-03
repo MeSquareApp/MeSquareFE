@@ -8,8 +8,10 @@ import {
   StyleSheet,
   Text,
   View,
+  useWindowDimensions,
 } from "react-native";
 import { useAuth0 } from "react-native-auth0";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import {
   API_AUDIENCE,
@@ -37,6 +39,7 @@ type MetricGroupProps = {
   title: string;
   metrics: MetricView[];
   hiddenMetrics: string[];
+  compact: boolean;
 };
 
 const cardiovascularDefinitions: MetricDefinition[] = [
@@ -55,7 +58,7 @@ const chartDefinitions: MetricDefinition[] = [
   { key: "DBP", label: "Diastolic Blood Pressure", unit: "mmHg", aliases: ["DBP", "DIASTOLIC"], direction: "lower" },
 ];
 
-function MetricGroup({ title, metrics, hiddenMetrics }: MetricGroupProps) {
+function MetricGroup({ title, metrics, hiddenMetrics, compact }: MetricGroupProps) {
   const [showHidden, setShowHidden] = useState(false);
 
   return (
@@ -76,6 +79,7 @@ function MetricGroup({ title, metrics, hiddenMetrics }: MetricGroupProps) {
               changeTone={metric.changeTone}
               changeLabel={metric.changeLabel}
               trend={metric.trend}
+              compact={compact}
             />
           ))}
         </View>
@@ -146,9 +150,10 @@ type TrendChartProps = {
   options: Array<{ definition: MetricDefinition; history: MetricHistoryPoint[] }>;
   selectedKey: string;
   onSelect: (key: string) => void;
+  compact?: boolean;
 };
 
-function TrendChart({ options, selectedKey, onSelect }: TrendChartProps) {
+function TrendChart({ options, selectedKey, onSelect, compact = false }: TrendChartProps) {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [chartWidth, setChartWidth] = useState(0);
   const [activePointIndex, setActivePointIndex] = useState<number | null>(null);
@@ -174,7 +179,7 @@ function TrendChart({ options, selectedKey, onSelect }: TrendChartProps) {
   const activePosition = activePointIndex === null ? null : points[activePointIndex];
 
   return (
-    <View style={styles.trendSection}>
+    <View style={[styles.trendSection, compact && styles.compactTrendSection]}>
       <Text style={styles.sectionTitle}>Trends</Text>
       <View style={styles.trendOuterContainer}>
         <View style={styles.trendInnerContainer}>
@@ -322,6 +327,9 @@ function TrendChart({ options, selectedKey, onSelect }: TrendChartProps) {
 }
 
 export default function Dashboard() {
+  const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const isMobile = width < 768;
   const { getApiCredentials } = useAuth0();
   const [firstName, setFirstName] = useState<string | null>(null);
   const [biomarkers, setBiomarkers] = useState<Biomarker[]>([]);
@@ -423,19 +431,26 @@ export default function Dashboard() {
   }, [chartOptions, selectedChartKey]);
 
   return (
-    <View style={styles.container}>
-      <Navbar />
-      <View style={styles.nonNavContent}>
+    <View style={[styles.container, isMobile && styles.mobileContainer]}>
+      {!isMobile && <Navbar />}
+      <View
+        style={[
+          styles.nonNavContent,
+          isMobile && { paddingBottom: 76 + insets.bottom },
+        ]}
+      >
         <Header />
-        <View style={styles.mainContent}>
-          <View style={styles.twinColumn}>
-            <Text style={styles.twinHeading}>{firstName ? `${firstName}'s Twin` : "Your Twin"}</Text>
+        <View style={[styles.mainContent, isMobile && styles.mobileMainContent]}>
+          <View style={[styles.twinColumn, isMobile && styles.mobileTwinColumn]}>
+            <Text style={[styles.twinHeading, isMobile && styles.mobileTwinHeading]}>
+              {firstName ? `${firstName}'s Twin` : "Your Twin"}
+            </Text>
             <Image
               source={require("@/../assets/images/female_medium.png")}
-              style={styles.twinImage}
+              style={[styles.twinImage, isMobile && styles.mobileTwinImage]}
               resizeMode="contain"
             />
-            <View style={styles.wearableSection}>
+            <View style={[styles.wearableSection, isMobile && styles.mobileWearableSection]}>
               <Text style={styles.wearableSectionTitle}>Wearables</Text>
               <View style={styles.wearableMetricsRow}>
                 <WearableMetric
@@ -455,7 +470,14 @@ export default function Dashboard() {
             </View>
           </View>
 
-          <ScrollView style={styles.dashboardScroll} contentContainerStyle={styles.dashboardScrollContent} showsVerticalScrollIndicator>
+          <ScrollView
+            style={styles.dashboardScroll}
+            contentContainerStyle={[
+              styles.dashboardScrollContent,
+              isMobile && styles.mobileDashboardScrollContent,
+            ]}
+            showsVerticalScrollIndicator
+          >
             {isLoading ? (
               <View style={styles.loadingState}>
                 <ActivityIndicator color={colors.primary} />
@@ -469,8 +491,14 @@ export default function Dashboard() {
                   title="Cardiovascular Biomarkers"
                   metrics={cardiovascularMetrics.metrics}
                   hiddenMetrics={cardiovascularMetrics.hidden}
+                  compact={isMobile}
                 />
-                <TrendChart options={chartOptions} selectedKey={selectedChartKey} onSelect={setSelectedChartKey} />
+                <TrendChart
+                  options={chartOptions}
+                  selectedKey={selectedChartKey}
+                  onSelect={setSelectedChartKey}
+                  compact={isMobile}
+                />
                 
               </>
             )}
@@ -478,21 +506,33 @@ export default function Dashboard() {
         </View>
         <Footer />
       </View>
+      {isMobile && <Navbar />}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, flexDirection: "row", backgroundColor: colors.background },
+  mobileContainer: { flexDirection: "column" },
   nonNavContent: { flex: 1, minWidth: 0 },
   mainContent: { flex: 1, minHeight: 0, flexDirection: "row", backgroundColor: colors.background },
+  mobileMainContent: { flexDirection: "column" },
   twinColumn: {
     width: "26%", minWidth: 230, maxWidth: 360, minHeight: 0,
     borderRightWidth: 1, borderRightColor: "#F0F0F0", padding: 18, alignItems: "stretch",
   },
+  mobileTwinColumn: {
+    width: "100%", minWidth: 0, maxWidth: "100%", minHeight: 0,
+    flexDirection: "row", flexWrap: "wrap", alignItems: "center",
+    borderRightWidth: 0, borderBottomWidth: 1, borderBottomColor: "#F0F0F0",
+    padding: 14, gap: 8,
+  },
   twinHeading: { fontFamily: fonts.bold, fontSize: 18, color: colors.black1, marginBottom: 4 },
+  mobileTwinHeading: { width: "100%" },
   twinImage: { flex: 1, width: "100%", minHeight: 150, maxHeight: 430, marginVertical: 8 },
+  mobileTwinImage: { flexGrow: 0, flexShrink: 0, width: "34%", height: 132, minHeight: 0, maxHeight: 132, marginVertical: 0 },
   wearableSection: { marginTop: 12, paddingHorizontal: 2, gap: 10 },
+  mobileWearableSection: { flex: 1, minWidth: 0, marginTop: 0, paddingHorizontal: 4, gap: 8 },
   wearableSectionTitle: { fontFamily: fonts.bold, fontSize: 12, color: colors.gray3 },
   wearableMetricsRow: { flexDirection: "row", alignItems: "stretch", gap: 10 },
   wearableMetric: { flex: 1, minWidth: 0, gap: 4 },
@@ -507,6 +547,7 @@ const styles = StyleSheet.create({
   wearableVerticalDivider: { width: StyleSheet.hairlineWidth, backgroundColor: colors.gray5, marginHorizontal: 1 },
   dashboardScroll: { flex: 1, minWidth: 0 },
   dashboardScrollContent: { paddingHorizontal: 32, paddingTop: 24, paddingBottom: 32, gap: 28 },
+  mobileDashboardScrollContent: { paddingHorizontal: 16, paddingTop: 18, paddingBottom: 112, gap: 24 },
   dashboardSection: { width: "100%", gap: 12 },
   sectionTitle: { fontFamily: fonts.bold, fontSize: 16, fontWeight: "700", color: colors.black1 },
   metricsGrid: { flexDirection: "row", flexWrap: "wrap", alignContent: "flex-start", justifyContent: "flex-start", gap: 12 },
@@ -518,6 +559,7 @@ const styles = StyleSheet.create({
   hiddenMetricName: { fontFamily: fonts.regular, fontSize: 12, color: colors.black1 },
   hiddenMetricStatus: { fontFamily: fonts.regular, fontSize: 11, color: colors.gray3 },
   trendSection: { width: "100%", gap: 12, paddingRight: 40 },
+  compactTrendSection: { paddingRight: 0 },
   trendOuterContainer: { width: "100%", padding: 0, borderWidth: 0, backgroundColor: "transparent" },
   trendInnerContainer: { width: "100%", minHeight: 214, paddingHorizontal: 18, paddingVertical: 16, borderRadius: 17, borderWidth: 1, borderColor: "#E7E7E7", backgroundColor: colors.background, gap: 12 },
   trendHeader: { flexDirection: "row", alignItems: "flex-start", justifyContent: "flex-start" },

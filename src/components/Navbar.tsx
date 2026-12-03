@@ -8,25 +8,29 @@ import {
     Image,
     Pressable,
     Platform,
+    useWindowDimensions,
 } from "react-native";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
 import { useRouter, usePathname } from "expo-router";
 import { useAuth0 } from "react-native-auth0";
 import { useLogoutConfirmation } from "@/components/LogoutConfirmation";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 interface NavItemProps {
     label: string;
     iconName: React.ComponentProps<typeof Ionicons>["name"];
     active: boolean;
     onPress: () => void;
+    compact?: boolean;
 }
-function NavItem({ label, iconName, active, onPress } : NavItemProps) {
+function NavItem({ label, iconName, active, onPress, compact = false } : NavItemProps) {
   const [isHovered, setIsHovered] = useState(false);
 
   return (
     <Pressable
       style={[
         styles.navItem,
+        compact && styles.compactNavItem,
         active && styles.activeNavItem
       ]}
       onPress={onPress}
@@ -56,6 +60,9 @@ function NavItem({ label, iconName, active, onPress } : NavItemProps) {
 }
 
 export default function Navbar() {
+    const { width } = useWindowDimensions();
+    const insets = useSafeAreaInsets();
+    const compact = width < 768;
     const router = useRouter();
     const pathname = usePathname();
     const { clearSession } = useAuth0();
@@ -78,23 +85,32 @@ export default function Navbar() {
     }
 
     return (
-      <View style={styles.navbar}>
+      <View
+        style={[
+          styles.navbar,
+          compact && styles.compactNavbar,
+          compact && { bottom: insets.bottom + 12 },
+        ]}
+      >
         {/* logo */}
-        <View style={styles.logoContainer}>
-          <Image
-            source={require("../../assets/images/me2-logo.png")}
-            style={styles.logo}
-          />
-        </View>
+        {!compact && (
+          <View style={styles.logoContainer}>
+            <Image
+              source={require("../../assets/images/me2-logo.png")}
+              style={styles.logo}
+            />
+          </View>
+        )}
 
         {/* nav items */}
-        <View style={styles.navItems}>
+        <View style={[styles.navItems, compact && styles.compactNavItems]}>
 
           <NavItem
             label=    "Dashboard"
             iconName= "grid"
             active=   {pathname === "/user/dashboard"}
             onPress=  {() => router.push("/user/dashboard")}
+            compact={compact}
           />
 
           <NavItem
@@ -102,6 +118,7 @@ export default function Navbar() {
             iconName= "document-text-outline"
             active=   {pathname === "/user/dataUpload"}
             onPress=  {() => router.push("/user/dataUpload")}
+            compact={compact}
           />
 
           <NavItem
@@ -109,6 +126,7 @@ export default function Navbar() {
             iconName= "bar-chart-outline"
             active=   {pathname === "/user/forecasting"}
             onPress=  {() => router.push("/user/forecasting")}
+            compact={compact}
           />
 
           <NavItem
@@ -116,6 +134,7 @@ export default function Navbar() {
             iconName= "settings-outline"
             active=   {pathname === "/user/account"}
             onPress=  {() => router.push("/user/account")}
+            compact={compact}
           />
 
           <NavItem
@@ -123,6 +142,7 @@ export default function Navbar() {
             iconName= "log-out-outline"
             active=    {false}
             onPress=   {handleLogout}
+            compact={compact}
           />
 
         </View>
@@ -138,6 +158,14 @@ const styles = StyleSheet.create({
     borderRightColor: colors.gray5,
     alignItems: "center",
     paddingTop: 20,
+  },
+  compactNavbar: {
+    position: "absolute", alignSelf: "center", width: "86%", maxWidth: 380,
+    height: 64, flexDirection: "row", justifyContent: "center",
+    paddingTop: 0, paddingHorizontal: 12, borderWidth: 1, borderColor: colors.gray5,
+    borderRadius: 32, backgroundColor: colors.background,
+    shadowColor: "#000000", shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.14, shadowRadius: 12, elevation: 8, zIndex: 10,
   },
   logoContainer: {
     width: Dimensions.get("window").width * 0.04,
@@ -157,6 +185,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 30,
   },
+  compactNavItems: { flex: 1, flexDirection: "row", justifyContent: "space-between", marginTop: 0, gap: 4 },
   navItem: {
     width: Dimensions.get("window").width * 0.03,
     height: Dimensions.get("window").width * 0.03,
@@ -164,6 +193,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  compactNavItem: { width: 40, height: 40, borderRadius: 10 },
   hoverNavItem: {
     borderColor: colors.primary,
   },
