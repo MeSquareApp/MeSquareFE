@@ -1,13 +1,11 @@
-import Chatbot from "@/components/Chatbot";
 import Footer from "@/components/Footer";
 import Header from "@/components/Header";
 import Navbar from "@/components/Navbar";
 import { API_AUDIENCE, getPatientProfile } from "@/services/api";
 import { colors } from "@/theme/color";
-import { ChevronDown, MessageCircle } from "lucide-react-native";
+import { ChevronDown } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import {
-  Modal,
   SafeAreaView,
   ScrollView,
   StyleSheet,
@@ -20,7 +18,6 @@ import { useAuth0 } from "react-native-auth0";
 
 export default function AccountInfo() {
   const [isSyncEnabled, setIsSyncEnabled] = useState(false);
-  const [isChatOpen, setIsChatOpen] = useState(false);
 
   const { getApiCredentials } = useAuth0();
 
@@ -180,30 +177,8 @@ export default function AccountInfo() {
 
           {/* Footer */}
           <Footer />
-
-          {/* Floating Action Button (Chat) */}
-          {!isChatOpen && (
-            <TouchableOpacity
-              style={styles.fab}
-              activeOpacity={0.8}
-              onPress={() => setIsChatOpen(true)}
-            >
-              <MessageCircle size={28} color={colors.background} />
-            </TouchableOpacity>
-          )}
         </View>
       </View>
-
-      <Modal
-        visible={isChatOpen}
-        transparent={true}
-        animationType="slide"
-        onRequestClose={() => setIsChatOpen(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <Chatbot onClose={() => setIsChatOpen(false)} />
-        </View>
-      </Modal>
     </SafeAreaView>
   );
 }
@@ -342,29 +317,5 @@ const styles = StyleSheet.create({
   copyrightText: {
     fontSize: 10,
     color: colors.gray3,
-  },
-  fab: {
-    position: "absolute",
-    bottom: 32,
-    right: 32,
-    width: 64,
-    height: 64,
-    backgroundColor: colors.secondary,
-    borderRadius: 32,
-    alignItems: "center",
-    justifyContent: "center",
-    shadowColor: colors.black1,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    elevation: 6,
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: "transparent",
-    justifyContent: "flex-end",
-    alignItems: "flex-end",
-    paddingBottom: 24,
-    paddingRight: 24,
   },
 });

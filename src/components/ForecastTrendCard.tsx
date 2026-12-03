@@ -137,10 +137,6 @@ function ForecastChart({ forecast }: { forecast: Forecast }) {
         {history.map((h) => (
           <Circle key={h.date} cx={x(toTime(h.date))} cy={y(h.value)} r={h.date === selected?.date ? 7 : 5} fill={colors.primary} stroke={colors.surface} strokeWidth={2} />
         ))}
-        {/* bigger invisible targets so dots are easy to tap */}
-        {history.map((h) => (
-          <Circle key={`t${h.date}`} cx={x(toTime(h.date))} cy={y(h.value)} r={18} fill="transparent" onPress={() => setPickedDate(h.date)} />
-        ))}
 
         {/* likely range for the next result: p10 to p90, with the middle estimate marked */}
         <Rect x={barX - 14} y={y(p90)} width={28} height={y(p10) - y(p90)} rx={8} fill={colors.secondarySoft} stroke={colors.secondary} strokeWidth={1.5} />
@@ -178,6 +174,22 @@ function ForecastChart({ forecast }: { forecast: Forecast }) {
           </SvgText>
         ))}
       </Svg>
+      {/* Overlay Pressable targets so react-native-svg does not forward responder props to DOM <circle> on web */}
+      {history.map((h) => (
+        <Pressable
+          key={`t${h.date}`}
+          onPress={() => setPickedDate(h.date)}
+          accessibilityLabel={`Select ${h.value} ${unit} on ${formatShortDate(h.date)}`}
+          style={{
+            position: "absolute",
+            left: x(toTime(h.date)) - 18,
+            top: y(h.value) - 18,
+            width: 36,
+            height: 36,
+            borderRadius: 18,
+          }}
+        />
+      ))}
     </View>
   );
 }

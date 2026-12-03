@@ -10,18 +10,22 @@ import {
     Platform,
 } from "react-native";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
+import { BotMessageSquare } from "lucide-react-native";
+import type { ReactNode } from "react";
 import { useRouter, usePathname } from "expo-router";
 import { useAuth0 } from "react-native-auth0";
 import { useLogoutConfirmation } from "@/components/LogoutConfirmation";
 
 interface NavItemProps {
     label: string;
-    iconName: React.ComponentProps<typeof Ionicons>["name"];
+    iconName?: React.ComponentProps<typeof Ionicons>["name"];
+    renderIcon?: (color: string) => ReactNode;
     active: boolean;
     onPress: () => void;
 }
-function NavItem({ label, iconName, active, onPress } : NavItemProps) {
+function NavItem({ label, iconName, renderIcon, active, onPress } : NavItemProps) {
   const [isHovered, setIsHovered] = useState(false);
+  const iconColor = active ? "#FFFFFF" : colors.gray3;
 
   return (
     <Pressable
@@ -34,11 +38,15 @@ function NavItem({ label, iconName, active, onPress } : NavItemProps) {
       onHoverOut={() => setIsHovered(false)}
       accessibilityLabel={label}
     >
-      <Ionicons
-        name={iconName}
-        size={22}
-        color={active ? "#FFFFFF" : colors.gray3}
-      />
+      {renderIcon ? (
+        renderIcon(iconColor)
+      ) : (
+        <Ionicons
+          name={iconName!}
+          size={22}
+          color={iconColor}
+        />
+      )}
 
       {/* hover label */}
       {isHovered && (
@@ -109,6 +117,13 @@ export default function Navbar() {
             iconName= "bar-chart-outline"
             active=   {pathname === "/user/forecasting"}
             onPress=  {() => router.push("/user/forecasting")}
+          />
+
+          <NavItem
+            label=    "Twinny AI"
+            renderIcon={(color) => <BotMessageSquare size={22} color={color} />}
+            active=   {pathname === "/user/assistant"}
+            onPress=  {() => router.push("/user/assistant")}
           />
 
           <NavItem
