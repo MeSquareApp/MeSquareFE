@@ -431,7 +431,7 @@ export default function Dashboard() {
           <View style={styles.twinColumn}>
             <Text style={styles.twinHeading}>{firstName ? `${firstName}'s Twin` : "Your Twin"}</Text>
             <Image
-              source={require("@/../assets/images/male_medium.png")}
+              source={require("@/../assets/images/female_medium.png")}
               style={styles.twinImage}
               resizeMode="contain"
             />
@@ -471,6 +471,7 @@ export default function Dashboard() {
                   hiddenMetrics={cardiovascularMetrics.hidden}
                 />
                 <TrendChart options={chartOptions} selectedKey={selectedChartKey} onSelect={setSelectedChartKey} />
+                
               </>
             )}
           </ScrollView>
@@ -516,8 +517,8 @@ const styles = StyleSheet.create({
   hiddenMetricRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 12 },
   hiddenMetricName: { fontFamily: fonts.regular, fontSize: 12, color: colors.black1 },
   hiddenMetricStatus: { fontFamily: fonts.regular, fontSize: 11, color: colors.gray3 },
-  trendSection: { width: "100%", gap: 12 },
-  trendOuterContainer: { width: "100%", padding: 12, borderRadius: 20, borderWidth: 1, borderColor: "#E7E7E7", backgroundColor: colors.background },
+  trendSection: { width: "100%", gap: 12, paddingRight: 40 },
+  trendOuterContainer: { width: "100%", padding: 0, borderWidth: 0, backgroundColor: "transparent" },
   trendInnerContainer: { width: "100%", minHeight: 214, paddingHorizontal: 18, paddingVertical: 16, borderRadius: 17, borderWidth: 1, borderColor: "#E7E7E7", backgroundColor: colors.background, gap: 12 },
   trendHeader: { flexDirection: "row", alignItems: "flex-start", justifyContent: "flex-start" },
   trendHeadingGroup: { alignItems: "flex-start", gap: 3, maxWidth: "100%" },
