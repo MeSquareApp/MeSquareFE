@@ -84,68 +84,68 @@ export default function Navbar() {
       }
     }
 
-    return (
-      <View
-        style={[
-          styles.navbar,
-          compact && styles.compactNavbar,
-          compact && { bottom: insets.bottom + 12 },
-        ]}
-      >
-        {/* logo */}
-        {!compact && (
-          <View style={styles.logoContainer}>
-            <Image
-              source={require("../../assets/images/me2-logo.png")}
-              style={styles.logo}
-            />
+    const navigationItems = (
+      <>
+        <NavItem
+          label="Dashboard"
+          iconName="grid"
+          active={pathname === "/user/dashboard"}
+          onPress={() => router.push("/user/dashboard")}
+          compact={compact}
+        />
+        <NavItem
+          label="Data Upload"
+          iconName="document-text-outline"
+          active={pathname === "/user/dataUpload"}
+          onPress={() => router.push("/user/dataUpload")}
+          compact={compact}
+        />
+        <NavItem
+          label="Forecasting"
+          iconName="bar-chart-outline"
+          active={pathname === "/user/forecasting"}
+          onPress={() => router.push("/user/forecasting")}
+          compact={compact}
+        />
+        <NavItem
+          label="Account Settings"
+          iconName="settings-outline"
+          active={pathname === "/user/account"}
+          onPress={() => router.push("/user/account")}
+          compact={compact}
+        />
+        <NavItem
+          label="Sign out"
+          iconName="log-out-outline"
+          active={false}
+          onPress={handleLogout}
+          compact={compact}
+        />
+      </>
+    );
+
+    if (compact) {
+      return (
+        <View
+          pointerEvents="box-none"
+          style={[styles.compactOverlay, { bottom: insets.bottom + 12 }]}
+        >
+          <View style={styles.compactNavbar}>
+            <View style={styles.compactNavItems}>{navigationItems}</View>
           </View>
-        )}
-
-        {/* nav items */}
-        <View style={[styles.navItems, compact && styles.compactNavItems]}>
-
-          <NavItem
-            label=    "Dashboard"
-            iconName= "grid"
-            active=   {pathname === "/user/dashboard"}
-            onPress=  {() => router.push("/user/dashboard")}
-            compact={compact}
-          />
-
-          <NavItem
-            label=    "Data Upload"
-            iconName= "document-text-outline"
-            active=   {pathname === "/user/dataUpload"}
-            onPress=  {() => router.push("/user/dataUpload")}
-            compact={compact}
-          />
-
-          <NavItem
-            label=    "Forecasting"
-            iconName= "bar-chart-outline"
-            active=   {pathname === "/user/forecasting"}
-            onPress=  {() => router.push("/user/forecasting")}
-            compact={compact}
-          />
-
-          <NavItem
-            label=    "Account Settings"
-            iconName= "settings-outline"
-            active=   {pathname === "/user/account"}
-            onPress=  {() => router.push("/user/account")}
-            compact={compact}
-          />
-
-          <NavItem
-            label=    "Sign out"
-            iconName= "log-out-outline"
-            active=    {false}
-            onPress=   {handleLogout}
-            compact={compact}
-          />
-
         </View>
+      );
+    }
+
+    return (
+      <View style={styles.navbar}>
+        <View style={styles.logoContainer}>
+          <Image
+            source={require("../../assets/images/me2-logo.png")}
+            style={styles.logo}
+          />
+        </View>
+        <View style={styles.navItems}>{navigationItems}</View>
       </View>
     );
 }
@@ -159,13 +159,16 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingTop: 20,
   },
+  compactOverlay: {
+    position: "absolute", left: 0, right: 0, height: 64,
+    alignItems: "center", justifyContent: "center", zIndex: 10,
+  },
   compactNavbar: {
-    position: "absolute", alignSelf: "center", width: "86%", maxWidth: 380,
-    height: 64, flexDirection: "row", justifyContent: "center",
-    paddingTop: 0, paddingHorizontal: 12, borderWidth: 1, borderColor: colors.gray5,
+    width: "86%", maxWidth: 380, height: 64, flexDirection: "row",
+    paddingHorizontal: 12, borderWidth: 1, borderColor: colors.gray5,
     borderRadius: 32, backgroundColor: colors.background,
     shadowColor: "#000000", shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.14, shadowRadius: 12, elevation: 8, zIndex: 10,
+    shadowOpacity: 0.14, shadowRadius: 12, elevation: 8,
   },
   logoContainer: {
     width: Dimensions.get("window").width * 0.04,
@@ -185,7 +188,14 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 30,
   },
-  compactNavItems: { flex: 1, flexDirection: "row", justifyContent: "space-between", marginTop: 0, gap: 4 },
+  compactNavItems: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginTop: 0,
+    gap: 4,
+  },
   navItem: {
     width: Dimensions.get("window").width * 0.03,
     height: Dimensions.get("window").width * 0.03,
