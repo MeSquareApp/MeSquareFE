@@ -1,3 +1,7 @@
+// dashboard.tsx
+// displays an overview of the user's health metrics, including cardiovascular biomarkers and wearable data, 
+// along with trend charts for selected biomarkers.
+// NOTE: metric and biomarker are used interchangeably in this file, but they refer to the same concept of a health measurement.
 import { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
@@ -35,31 +39,48 @@ import {
   type MetricView,
 } from "@/lib/biomarkerUtils";
 
+// biomarker metric card props
 type MetricGroupProps = {
-  title: string;
-  metrics: MetricView[];
-  hiddenMetrics: string[];
-  compact: boolean;
+  title:         string;        // title of the group section
+  metrics:       MetricView[];  // array of metrics(biomarkers) to display in the group
+  hiddenMetrics: string[];      // array of metric labels that are hidden because they have no data
+  compact:       boolean;       // for mobile formatting
 };
 
+type WearableMetricProps = {
+  metric: MetricView | null;
+  label:  string;
+  unit:   string;
+  symbol: string;
+};
+
+/**
+ * Defines the cardiovascular biomarker metrics that are displayed in the dashboard, 
+ * along with their units, aliases, and whether higher or lower values are considered better.
+ */
 const cardiovascularDefinitions: MetricDefinition[] = [
-  { key: "APOB", label: "Apolipoprotein B", unit: "mg/dL", aliases: ["APOB", "APO B", "APOLIPOPROTEIN B"], direction: "lower" },
-  { key: "LPA", label: "Lipoprotein(a)", unit: "nmol/L", aliases: ["LPA", "LP(A)", "LIPOPROTEIN(A)"], direction: "lower" },
-  { key: "NONHDL", label: "Non-HDL Cholesterol", unit: "mg/dL", aliases: ["NONHDL", "NON-HDL", "NON-HDL-C", "NON HDL C"], direction: "lower" },
-  { key: "HDLC", label: "HDL Cholesterol", unit: "mg/dL", aliases: ["HDLC", "HDL-C", "HDL CHOLESTEROL"], direction: "higher" },
-  { key: "TG", label: "Triglycerides", unit: "mg/dL", aliases: ["TG", "TRIGLYCERIDES"], direction: "lower" },
-  { key: "HSCRP", label: "High-Sensitivity CRP", unit: "mg/L", aliases: ["HSCRP", "HS-CRP", "HS CRP"], direction: "lower" },
-  { key: "VO2", label: "VO₂ Max", unit: "mL/kg/min", aliases: ["VO2", "VO2MAX", "VO2 MAX", "VO₂ MAX"], direction: "higher" },
+  { key: "APOB",   label: "Apolipoprotein B",     unit: "mg/dL",     aliases: ["APOB", "APO B", "APOLIPOPROTEIN B"],           direction: "lower" },
+  { key: "LPA",    label: "Lipoprotein(a)",       unit: "nmol/L",    aliases: ["LPA", "LP(A)", "LIPOPROTEIN(A)"],              direction: "lower" },
+  { key: "NONHDL", label: "Non-HDL Cholesterol",  unit: "mg/dL",     aliases: ["NONHDL", "NON-HDL", "NON-HDL-C", "NON HDL C"], direction: "lower" },
+  { key: "HDLC",   label: "HDL Cholesterol",      unit: "mg/dL",     aliases: ["HDLC", "HDL-C", "HDL CHOLESTEROL"],            direction: "higher" },
+  { key: "TG",     label: "Triglycerides",        unit: "mg/dL",     aliases: ["TG", "TRIGLYCERIDES"],                         direction: "lower" },
+  { key: "HSCRP",  label: "High-Sensitivity CRP", unit: "mg/L",      aliases: ["HSCRP", "HS-CRP", "HS CRP"],                   direction: "lower" },
+  { key: "VO2",    label: "VO₂ Max",              unit: "mL/kg/min", aliases: ["VO2", "VO2MAX", "VO2 MAX", "VO₂ MAX"],         direction: "higher" },
 ];
 
 const chartDefinitions: MetricDefinition[] = [
   ...cardiovascularDefinitions,
-  { key: "SBP", label: "Systolic Blood Pressure", unit: "mmHg", aliases: ["SBP", "SYSTOLIC"], direction: "lower" },
+  { key: "SBP", label: "Systolic Blood Pressure",  unit: "mmHg", aliases: ["SBP", "SYSTOLIC"],  direction: "lower" },
   { key: "DBP", label: "Diastolic Blood Pressure", unit: "mmHg", aliases: ["DBP", "DIASTOLIC"], direction: "lower" },
 ];
 
+/**
+ * Renders the group of biomarker metric cards. Has an optional expandable
+ * list of metrics that are hidden because they currently have no data.
+ *
+ */
 function MetricGroup({ title, metrics, hiddenMetrics, compact }: MetricGroupProps) {
-  const [showHidden, setShowHidden] = useState(false);
+  const [showHidden, setShowHidden] = useState(false);  // hide biomarkers that have no data by default
 
   return (
     <View style={styles.dashboardSection}>
@@ -114,13 +135,6 @@ function MetricGroup({ title, metrics, hiddenMetrics, compact }: MetricGroupProp
     </View>
   );
 }
-
-type WearableMetricProps = {
-  metric: MetricView | null;
-  label: string;
-  unit: string;
-  symbol: string;
-};
 
 function WearableMetric({ metric, label, unit, symbol }: WearableMetricProps) {
   return (
