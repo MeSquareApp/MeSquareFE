@@ -11,6 +11,8 @@ import {
     useWindowDimensions,
 } from "react-native";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
+import { BotMessageSquare } from "lucide-react-native";
+import type { ReactNode } from "react";
 import { useRouter, usePathname } from "expo-router";
 import { useAuth0 } from "react-native-auth0";
 import { useLogoutConfirmation } from "@/components/LogoutConfirmation";
@@ -18,13 +20,15 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 interface NavItemProps {
     label: string;
-    iconName: React.ComponentProps<typeof Ionicons>["name"];
+    iconName?: React.ComponentProps<typeof Ionicons>["name"];
+    renderIcon?: (color: string) => ReactNode;
     active: boolean;
     onPress: () => void;
     compact?: boolean;
 }
 function NavItem({ label, iconName, active, onPress, compact = false } : NavItemProps) {
   const [isHovered, setIsHovered] = useState(false);
+  const iconColor = active ? "#FFFFFF" : colors.gray3;
 
   return (
     <Pressable
@@ -38,11 +42,15 @@ function NavItem({ label, iconName, active, onPress, compact = false } : NavItem
       onHoverOut={() => setIsHovered(false)}
       accessibilityLabel={label}
     >
-      <Ionicons
-        name={iconName}
-        size={22}
-        color={active ? "#FFFFFF" : colors.gray3}
-      />
+      {renderIcon ? (
+        renderIcon(iconColor)
+      ) : (
+        <Ionicons
+          name={iconName!}
+          size={22}
+          color={iconColor}
+        />
+      )}
 
       {/* hover label */}
       {isHovered && (
