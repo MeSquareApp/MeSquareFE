@@ -3,7 +3,9 @@ import {
     Text, 
     StyleSheet, 
     Dimensions, 
-    Pressable 
+    Pressable,
+    Image,
+    useWindowDimensions,
 } from "react-native";
 import { Ionicons }                     from "@react-native-vector-icons/ionicons";
 import { useEffect, useState }          from "react";
@@ -14,6 +16,8 @@ import { colors }          from "@/theme/color";
 import { fonts, fontsize } from "@/theme/typography";
 
 export default function Header() {
+    const { width } = useWindowDimensions();
+    const compact = width < 768;
     const router   = useRouter();
     const pathname = usePathname();
     const { getApiCredentials } = useAuth0();
@@ -45,8 +49,18 @@ export default function Header() {
     }, [getApiCredentials]);
 
     return (
-        <View style={styles.header}>
-            <Text style={styles.headerTitle}>{cleanPathname}</Text>
+        <View style={[styles.header, compact && styles.compactHeader]}>
+            <View style={styles.headingRow}>
+                {compact && (
+                    <Image
+                        source={require("../../assets/images/me2-logo.png")}
+                        style={styles.mobileHeaderLogo}
+                        resizeMode="contain"
+                        accessibilityLabel="Me² logo"
+                    />
+                )}
+                <Text style={styles.headerTitle}>{cleanPathname}</Text>
+            </View>
 
             {/* user profile */}
             <Pressable
@@ -73,6 +87,9 @@ const styles = StyleSheet.create ({
         paddingRight: Dimensions.get("window").width * 0.05,
         paddingHorizontal: Dimensions.get("window").width * 0.01,
       },
+      compactHeader: { height: 64, paddingHorizontal: 16, paddingRight: 16 },
+      headingRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+      mobileHeaderLogo: { width: 34, height: 34 },
       headerTitle: {
         fontFamily: fonts.regular,
         fontSize: fontsize.lg,

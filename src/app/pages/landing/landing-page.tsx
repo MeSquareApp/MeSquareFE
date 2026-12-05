@@ -20,7 +20,7 @@ import {
   Footer,
   SectionKey,
   FooterLink,
-} from '@/app/pages/landing/sections'
+} from '@/components/landing/sections'
 import FeaturesSection from '@/components/FeaturesSection';
 
 type Props = {
