@@ -196,7 +196,7 @@ function WearableMetric({ metric, label, unit, symbol }: WearableMetricProps) {
 }
 
 type TrendChartProps = {
-  options: Array<{ definition: MetricDefinition; history: MetricHistoryPoint[] }>;
+  options: { definition: MetricDefinition; history: MetricHistoryPoint[] }[];
   selectedKey: string;
   onSelect: (key: string) => void;
   compact?: boolean;
@@ -491,12 +491,11 @@ export default function Dashboard() {
     [biomarkers],
   );
 
-  // ensure that the selected chart key is valid and corresponds to a biomarker that has data
-  useEffect(() => {
-    if (chartOptions.length > 0 && !chartOptions.some((option) => option.definition.key === selectedChartKey)) {
-      setSelectedChartKey(chartOptions[0].definition.key);
-    }
-  }, [chartOptions, selectedChartKey]);
+  const effectiveSelectedChartKey = chartOptions.some(
+    (option) => option.definition.key === selectedChartKey,
+  )
+    ? selectedChartKey
+    : chartOptions[0]?.definition.key ?? selectedChartKey;
 
   return (
     <View style={[styles.container, isMobile && styles.mobileContainer]}>
@@ -559,7 +558,7 @@ export default function Dashboard() {
                 <Text style={styles.emptyMessage}>Loading your health measurements...</Text>
               </View>
             ) : loadError ? (
-              <Text style={styles.errorMessage}>We couldn't load your health measurements. Please try again later.</Text>
+              <Text style={styles.errorMessage}>We couldn&apos;t load your health measurements. Please try again later.</Text>
             ) : (
               <>
                 {/* cardiovascular biomarkers */}
@@ -572,7 +571,7 @@ export default function Dashboard() {
                 {/* trend chart */}
                 <TrendChart
                   options    ={chartOptions}
-                  selectedKey={selectedChartKey}
+                  selectedKey={effectiveSelectedChartKey}
                   onSelect   ={setSelectedChartKey}
                   compact    ={isMobile}
                 />

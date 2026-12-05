@@ -156,17 +156,14 @@ function getStatus(
       if (value < p75) return "veryGood";
       return "excellent";
     }
-    default:
-      return null;
     case "SBP":
       if (value < 120) return "normal";
       return "warning";
     case "DBP":
       if (value < 80) return "normal";
       return "warning";
-    case "HSCRP":
-      if (value < 2) return "normal";
-      return "warning";
+    default:
+      return null;
   }
 }
 
