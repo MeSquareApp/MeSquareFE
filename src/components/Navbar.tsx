@@ -1,5 +1,6 @@
 import { colors } from "@/theme/color";
 import { useState } from "react";
+import type { ReactNode } from "react";
 import {
     View,
     Text,
@@ -19,12 +20,14 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 interface NavItemProps {
     label: string;
     iconName: React.ComponentProps<typeof Ionicons>["name"];
+    renderIcon?: (color: string) => ReactNode;
     active: boolean;
     onPress: () => void;
     compact?: boolean;
 }
-function NavItem({ label, iconName, active, onPress, compact = false } : NavItemProps) {
+function NavItem({ label, iconName, renderIcon, active, onPress, compact = false } : NavItemProps) {
   const [isHovered, setIsHovered] = useState(false);
+  const iconColor = active ? "#FFFFFF" : colors.gray3;
 
   return (
     <Pressable
@@ -38,11 +41,11 @@ function NavItem({ label, iconName, active, onPress, compact = false } : NavItem
       onHoverOut={() => setIsHovered(false)}
       accessibilityLabel={label}
     >
-      <Ionicons
-        name={iconName}
-        size={22}
-        color={active ? "#FFFFFF" : colors.gray3}
-      />
+      {renderIcon ? (
+        renderIcon(iconColor)
+      ) : (
+        <Ionicons name={iconName} size={22} color={iconColor} />
+      )}
 
       {/* hover label */}
       {isHovered && (
