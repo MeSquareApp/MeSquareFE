@@ -16,6 +16,7 @@ import {
 } from "react-native";
 import { useAuth0 } from "react-native-auth0";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { ChevronDown } from "lucide-react-native";
 
 import {
   API_AUDIENCE,
@@ -208,7 +209,7 @@ function TrendChart({ options, selectedKey, onSelect, compact = false }: TrendCh
                 <Text style={styles.trendPickerText} numberOfLines={1}>
                   {selected ? `${selected.definition.label} Trend` : "Select biomarker"}
                 </Text>
-                <Text style={styles.trendPickerChevron}>⌄</Text>
+                <ChevronDown size={16} color={colors.gray3} strokeWidth={2} />
               </Pressable>
               <Text style={styles.trendSubtitle}>Historical measurements</Text>
             </View>
@@ -581,7 +582,6 @@ const styles = StyleSheet.create({
   trendSubtitle: { fontFamily: fonts.regular, fontSize: 11, color: colors.gray3 },
   trendPicker: { maxWidth: 320, flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 1 },
   trendPickerText: { flexShrink: 1, fontFamily: fonts.bold, fontSize: 15, color: colors.black1 },
-  trendPickerChevron: { fontSize: 15, color: colors.gray3 },
   chartContentRow: { flexDirection: "row", alignItems: "stretch", gap: 10 },
   chartAxisLabels: { width: 34, height: 126, justifyContent: "space-between", alignItems: "flex-end", paddingVertical: 2 },
   chartAxisLabel: { fontFamily: fonts.regular, fontSize: 10, color: colors.gray3 },
