@@ -16,7 +16,7 @@ import {
 } from "react-native";
 import { useAuth0 } from "react-native-auth0";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ChevronDown } from "lucide-react-native";
+import { ChevronDown, ChevronUp } from "lucide-react-native";
 
 import {
   API_AUDIENCE,
@@ -90,18 +90,18 @@ function MetricGroup({ title, metrics, hiddenMetrics, compact }: MetricGroupProp
         <View style={styles.metricsGrid}>
           {metrics.map((metric) => (
             <MetricCard
-              key={metric.key}
-              label={metric.label}
-              value={metric.value}
-              unit={metric.unit}
-              status={metric.status ?? undefined}
+              key           ={metric.key}
+              label         ={metric.label}
+              value         ={metric.value}
+              unit          ={metric.unit}
+              status        ={metric.status ?? undefined}
               lastMeasuredAt={metric.lastMeasuredAt}
               fullMeasuredAt={metric.fullMeasuredAt}
-              change={metric.change}
-              changeTone={metric.changeTone}
-              changeLabel={metric.changeLabel}
-              trend={metric.trend}
-              compact={compact}
+              change        ={metric.change}
+              changeTone    ={metric.changeTone}
+              changeLabel   ={metric.changeLabel}
+              trend         ={metric.trend}
+              compact       ={compact}
             />
           ))}
         </View>
@@ -109,6 +109,7 @@ function MetricGroup({ title, metrics, hiddenMetrics, compact }: MetricGroupProp
         <Text style={styles.emptyMessage}>No measurements are available yet.</Text>
       )}
 
+      {/* metrics that are hidden because there is no reported data */}
       {hiddenMetrics.length > 0 ? (
         <View style={styles.hiddenMetricsContainer}>
           <Pressable
@@ -117,8 +118,13 @@ function MetricGroup({ title, metrics, hiddenMetrics, compact }: MetricGroupProp
             onPress={() => setShowHidden((current) => !current)}
             style={styles.hiddenMetricsToggle}
           >
+            {showHidden ? (
+              <ChevronUp size={16} color={colors.primary} strokeWidth={2} />
+            ) : (
+              <ChevronDown size={16} color={colors.primary} strokeWidth={2} />
+            )}
             <Text style={styles.hiddenMetricsToggleText}>
-              {showHidden ? "⌃  Hide" : "⌄  Show"} hidden metrics ({hiddenMetrics.length})
+              {showHidden ? "Hide" : "Show"} hidden metrics ({hiddenMetrics.length})
             </Text>
           </Pressable>
           {showHidden ? (
@@ -168,21 +174,26 @@ type TrendChartProps = {
   compact?: boolean;
 };
 
+/**
+ * renders the trend chart for the selected biomarker, including a picker to select different biomarkers and a tooltip for active data points.
+ * @param props  
+ * @returns 
+ */
 function TrendChart({ options, selectedKey, onSelect, compact = false }: TrendChartProps) {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [chartWidth, setChartWidth] = useState(0);
   const [activePointIndex, setActivePointIndex] = useState<number | null>(null);
-  const selected = options.find((option) => option.definition.key === selectedKey) ?? options[0];
-  const history = selected?.history ?? [];
-  const values = history.map((point) => point.value);
-  const rawMin = values.length ? Math.min(...values) : 0;
-  const rawMax = values.length ? Math.max(...values) : 0;
-  const range = rawMax - rawMin || Math.max(Math.abs(rawMax) * 0.08, 1);
-  const axisMin = rawMin - range * 0.12;
-  const axisMax = rawMax + range * 0.12;
+  const selected    = options.find((option) => option.definition.key === selectedKey) ?? options[0];
+  const history     = selected?.history ?? [];
+  const values      = history.map((point) => point.value);
+  const rawMin      = values.length ? Math.min(...values) : 0;
+  const rawMax      = values.length ? Math.max(...values) : 0;
+  const range       = rawMax - rawMin || Math.max(Math.abs(rawMax) * 0.08, 1);
+  const axisMin     = rawMin - range * 0.12;
+  const axisMax     = rawMax + range * 0.12;
   const chartHeight = 126;
-  const plotWidth = Math.max(chartWidth, 0);
-  const points = values.map((value, index) => ({
+  const plotWidth   = Math.max(chartWidth, 0);
+  const points      = values.map((value, index) => ({
     x: values.length > 1
       ? 8 + (index / (values.length - 1)) * Math.max(plotWidth - 16, 0)
       : plotWidth / 2,
@@ -190,7 +201,7 @@ function TrendChart({ options, selectedKey, onSelect, compact = false }: TrendCh
   }));
   const formatAxisValue = (value: number) =>
     Number.isInteger(value) ? String(value) : Number(value.toFixed(1)).toString();
-  const activePoint = activePointIndex === null ? null : history[activePointIndex];
+  const activePoint    = activePointIndex === null ? null : history[activePointIndex];
   const activePosition = activePointIndex === null ? null : points[activePointIndex];
 
   return (
@@ -224,14 +235,11 @@ function TrendChart({ options, selectedKey, onSelect, compact = false }: TrendCh
                     <Text style={styles.chartAxisLabel}>{formatAxisValue((rawMax + rawMin) / 2)}</Text>
                     <Text style={styles.chartAxisLabel}>{formatAxisValue(rawMin)}</Text>
                   </View>
-                  <View
-                    style={styles.chartPlot}
-                    onLayout={(event) => setChartWidth(event.nativeEvent.layout.width)}
-                  >
+                  <View style={styles.chartPlot} onLayout={(event) => setChartWidth(event.nativeEvent.layout.width)}>
                     {points.slice(0, -1).map((point, index) => {
-                      const next = points[index + 1];
-                      const dx = next.x - point.x;
-                      const dy = next.y - point.y;
+                      const next   = points[index + 1];
+                      const dx     = next.x - point.x;
+                      const dy     = next.y - point.y;
                       const length = Math.sqrt(dx * dx + dy * dy);
                       return (
                         <View
@@ -240,7 +248,7 @@ function TrendChart({ options, selectedKey, onSelect, compact = false }: TrendCh
                             styles.chartSegment,
                             {
                               left: (point.x + next.x) / 2 - length / 2,
-                              top: (point.y + next.y) / 2 - 1,
+                              top:  (point.y + next.y) / 2 - 1,
                               width: length,
                               transform: [{ rotate: `${Math.atan2(dy, dx)}rad` }],
                             },
@@ -250,23 +258,18 @@ function TrendChart({ options, selectedKey, onSelect, compact = false }: TrendCh
                     })}
                     {points.map((point, index) => (
                       <Pressable
-                        key={`${selected.definition.key}-point-${index}`}
-                        accessibilityRole="button"
+                        key               ={`${selected.definition.key}-point-${index}`}
+                        accessibilityRole ="button"
                         accessibilityLabel={`${history[index].value} ${selected.definition.unit}, ${history[index].dateLabel}`}
-                        onHoverIn={() => setActivePointIndex(index)}
-                        onHoverOut={() => setActivePointIndex(null)}
-                        onPress={() => setActivePointIndex((current) => current === index ? null : index)}
-                        style={[
+                        onHoverIn         ={() => setActivePointIndex(index)}
+                        onHoverOut        ={() => setActivePointIndex(null)}
+                        onPress           ={() => setActivePointIndex((current) => current === index ? null : index)}
+                        style             ={[
                           styles.chartPointHitArea,
                           { left: point.x - 11, top: point.y - 11 },
                         ]}
                       >
-                        <View
-                          style={[
-                            styles.chartPoint,
-                            activePointIndex === index && styles.chartPointActive,
-                          ]}
-                        />
+                        <View style={[ styles.chartPoint, activePointIndex === index && styles.chartPointActive, ]}/>
                       </Pressable>
                     ))}
                     {activePoint && activePosition ? (
@@ -341,20 +344,26 @@ function TrendChart({ options, selectedKey, onSelect, compact = false }: TrendCh
   );
 }
 
+/**
+ * Renders the dashboard UI with twin image, wearable metrics,
+ * cardiovascular biomarker metrics, and trend charts for selected biomarkers.
+ * @returns 
+ */
 export default function Dashboard() {
-  const { width } = useWindowDimensions();
-  const insets = useSafeAreaInsets();
-  const isMobile = width < 768;
-  const { getApiCredentials } = useAuth0();
-  const [firstName, setFirstName] = useState<string | null>(null);
-  const [biomarkers, setBiomarkers] = useState<Biomarker[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [loadError, setLoadError] = useState(false);
+  const { width }                               = useWindowDimensions();
+  const insets                                  = useSafeAreaInsets();
+  const isMobile                                = width < 768;
+  const { getApiCredentials }                   = useAuth0();
+  const [firstName, setFirstName]               = useState<string | null>(null);
+  const [biomarkers, setBiomarkers]             = useState<Biomarker[]>([]);
+  const [isLoading, setIsLoading]               = useState(true);
+  const [loadError, setLoadError]               = useState(false);
   const [selectedChartKey, setSelectedChartKey] = useState("APOB");
 
   useEffect(() => {
     let isCurrent = true;
 
+    // load the authenticated user's data and biomarkers from the API
     async function loadDashboardData() {
       setIsLoading(true);
       setLoadError(false);
@@ -362,7 +371,7 @@ export default function Dashboard() {
         const credentials = await getApiCredentials(API_AUDIENCE);
         const [userResult, biomarkerResult] = await Promise.allSettled([
           getCurrentUser(credentials.accessToken),
-          getBiomarkers(credentials.accessToken),
+          getBiomarkers (credentials.accessToken),
         ]);
 
         if (!isCurrent) return;
@@ -394,6 +403,7 @@ export default function Dashboard() {
     return () => { isCurrent = false; };
   }, [getApiCredentials]);
 
+  // daily metrics for resting heart rate and heart rate variability, if available
   const dailyMetrics = useMemo(() => {
     const rhr = buildWeeklyWearableMetric(biomarkers, {
       key: "RHR", label: "Resting Heart Rate", unit: "bpm",
@@ -413,22 +423,24 @@ export default function Dashboard() {
     };
   }, [biomarkers]);
 
+  // cardiovascular biomarker metrics for display in the dashboard, including any hidden metrics that have no data
   const cardiovascularMetrics = useMemo(() => {
     const regularMetrics = cardiovascularDefinitions
       .map((definition) => buildMetric(biomarkers, definition))
       .filter((item): item is MetricView => item !== null);
     const bloodPressure = buildBloodPressureMetric(biomarkers);
-    const metrics = bloodPressure ? [...regularMetrics, bloodPressure] : regularMetrics;
-    const hidden = cardiovascularDefinitions
+    const metrics       = bloodPressure ? [...regularMetrics, bloodPressure] : regularMetrics;
+    const hidden        = cardiovascularDefinitions
       .filter((definition) => !buildMetric(biomarkers, definition))
-      .map((definition) => definition.label);
+      .map((definition)    => definition.label);
     if (!bloodPressure) hidden.push("Blood Pressure (systolic / diastolic)");
 
-    const order = ["APOB", "LPA", "NONHDL", "HDLC", "TG", "BLOOD_PRESSURE", "HSCRP", "VO2"];
+    const order = ["APOB", "LPA", "NONHDL", "HDLC", "TG", "BLOOD_PRESSURE", "HSCRP", "VO2"];  // render metric cards in a consistent order
     metrics.sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key));
     return { metrics, hidden };
   }, [biomarkers]);
 
+  // options for trend chart, including the metric definition and historical data for each biomarker that has data
   const chartOptions = useMemo(
     () => chartDefinitions
       .map((definition) => ({
@@ -439,6 +451,7 @@ export default function Dashboard() {
     [biomarkers],
   );
 
+  // ensure that the selected chart key is valid and corresponds to a biomarker that has data
   useEffect(() => {
     if (chartOptions.length > 0 && !chartOptions.some((option) => option.definition.key === selectedChartKey)) {
       setSelectedChartKey(chartOptions[0].definition.key);
@@ -454,8 +467,13 @@ export default function Dashboard() {
           isMobile && { paddingBottom: 76 + insets.bottom },
         ]}
       >
+        {/* HEADER */}
         <Header />
+
+        {/* MAIN CONTENT */}
         <View style={[styles.mainContent, isMobile && styles.mobileMainContent]}>
+          
+          {/* TWIN COLUMN */}
           <View style={[styles.twinColumn, isMobile && styles.mobileTwinColumn]}>
             <Text style={[styles.twinHeading, isMobile && styles.mobileTwinHeading]}>
               {firstName ? `${firstName}'s Twin` : "Your Twin"}
@@ -465,26 +483,28 @@ export default function Dashboard() {
               style={[styles.twinImage, isMobile && styles.mobileTwinImage]}
               resizeMode="contain"
             />
+            {/* Daily Metrics */}
             <View style={[styles.wearableSection, isMobile && styles.mobileWearableSection]}>
               <Text style={styles.wearableSectionTitle}>Wearables</Text>
               <View style={styles.wearableMetricsRow}>
                 <WearableMetric
                   metric={isLoading || loadError ? null : dailyMetrics.rhr}
-                  label="Resting HR"
-                  unit="bpm"
+                  label ="Resting HR"
+                  unit  ="bpm"
                   symbol="♥"
                 />
                 <View style={styles.wearableVerticalDivider} />
                 <WearableMetric
                   metric={isLoading || loadError ? null : dailyMetrics.hrv}
-                  label="HRV"
-                  unit="ms"
+                  label ="HRV"
+                  unit  ="ms"
                   symbol="⌁"
                 />
               </View>
             </View>
           </View>
 
+          {/* DASHBOARD SCROLL CONTENT */}
           <ScrollView
             style={styles.dashboardScroll}
             contentContainerStyle={[
@@ -502,17 +522,19 @@ export default function Dashboard() {
               <Text style={styles.errorMessage}>We couldn't load your health measurements. Please try again later.</Text>
             ) : (
               <>
+                {/* cardiovascular biomarkers */}
                 <MetricGroup
-                  title="Cardiovascular Biomarkers"
-                  metrics={cardiovascularMetrics.metrics}
+                  title        ="Cardiovascular Biomarkers"
+                  metrics      ={cardiovascularMetrics.metrics}
                   hiddenMetrics={cardiovascularMetrics.hidden}
-                  compact={isMobile}
+                  compact      ={isMobile}
                 />
+                {/* trend chart */}
                 <TrendChart
-                  options={chartOptions}
+                  options    ={chartOptions}
                   selectedKey={selectedChartKey}
-                  onSelect={setSelectedChartKey}
-                  compact={isMobile}
+                  onSelect   ={setSelectedChartKey}
+                  compact    ={isMobile}
                 />
                 
               </>
@@ -552,12 +574,12 @@ const styles = StyleSheet.create({
   wearableMetricsRow: { flexDirection: "row", alignItems: "stretch", gap: 10 },
   wearableMetric: { flex: 1, minWidth: 0, gap: 4 },
   wearableIconRow: { flexDirection: "row", alignItems: "center", gap: 5 },
-  wearableIcon: { fontSize: 12, color: colors.primary },
-  wearableMetricLabel: { fontFamily: fonts.regular, fontSize: 10, color: colors.gray3 },
+  wearableIcon: { fontSize: 15, color: colors.error },
+  wearableMetricLabel: { fontFamily: fonts.regular, fontSize: 12, color: colors.gray3 },
   wearableValueRow: { flexDirection: "row", alignItems: "baseline", gap: 4 },
   wearableValue: { fontFamily: fonts.bold, fontSize: 22, color: colors.black1 },
   wearableUnit: { fontFamily: fonts.regular, fontSize: 10, color: colors.gray3 },
-  wearableChange: { fontFamily: fonts.regular, fontSize: 9, lineHeight: 13, color: colors.gray3 },
+  wearableChange: { fontFamily: fonts.regular, fontSize: 9, lineHeight: 13, color: colors.secondary },
   wearableUnavailable: { fontFamily: fonts.regular, fontSize: 10, color: colors.gray3 },
   wearableVerticalDivider: { width: StyleSheet.hairlineWidth, backgroundColor: colors.gray5, marginHorizontal: 1 },
   dashboardScroll: { flex: 1, minWidth: 0 },
@@ -567,7 +589,7 @@ const styles = StyleSheet.create({
   sectionTitle: { fontFamily: fonts.bold, fontSize: 16, fontWeight: "700", color: colors.black1 },
   metricsGrid: { flexDirection: "row", flexWrap: "wrap", alignContent: "flex-start", justifyContent: "flex-start", gap: 12 },
   hiddenMetricsContainer: { marginTop: 2 },
-  hiddenMetricsToggle: { alignSelf: "flex-start", paddingVertical: 6 },
+  hiddenMetricsToggle: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 4, paddingVertical: 6 },
   hiddenMetricsToggleText: { color: colors.primary, fontFamily: fonts.regular, fontSize: 13 },
   hiddenMetricsList: { marginTop: 6, padding: 12, borderRadius: 12, backgroundColor: "#F7F8FA", gap: 10 },
   hiddenMetricRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 12 },
