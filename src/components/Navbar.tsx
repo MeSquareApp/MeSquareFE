@@ -19,7 +19,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 interface NavItemProps {
     label: string;
-    iconName: React.ComponentProps<typeof Ionicons>["name"];
+    iconName?: React.ComponentProps<typeof Ionicons>["name"];
     renderIcon?: (color: string) => ReactNode;
     active: boolean;
     onPress: () => void;
@@ -44,7 +44,11 @@ function NavItem({ label, iconName, renderIcon, active, onPress, compact = false
       {renderIcon ? (
         renderIcon(iconColor)
       ) : (
-        <Ionicons name={iconName} size={22} color={iconColor} />
+        <Ionicons
+          name={iconName!}
+          size={22}
+          color={iconColor}
+        />
       )}
 
       {/* hover label */}
