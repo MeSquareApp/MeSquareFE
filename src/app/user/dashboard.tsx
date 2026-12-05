@@ -22,6 +22,7 @@ import {
   API_AUDIENCE,
   getBiomarkers,
   getCurrentUser,
+  getPatientProfile,
   type Biomarker,
 } from "@/services/api";
 import MetricCard from "@/components/MetricCard";
@@ -74,6 +75,33 @@ const chartDefinitions: MetricDefinition[] = [
   { key: "SBP", label: "Systolic Blood Pressure",  unit: "mmHg", aliases: ["SBP", "SYSTOLIC"],  direction: "lower" },
   { key: "DBP", label: "Diastolic Blood Pressure", unit: "mmHg", aliases: ["DBP", "DIASTOLIC"], direction: "lower" },
 ];
+
+function getAge(dateOfBirth: string): number | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(dateOfBirth);
+  if (!match) return null;
+
+  const birthYear = Number(match[1]);
+  const birthMonth = Number(match[2]);
+  const birthDay = Number(match[3]);
+  const parsedBirthDate = new Date(Date.UTC(birthYear, birthMonth - 1, birthDay));
+  if (
+    parsedBirthDate.getUTCFullYear() !== birthYear ||
+    parsedBirthDate.getUTCMonth() !== birthMonth - 1 ||
+    parsedBirthDate.getUTCDate() !== birthDay
+  ) {
+    return null;
+  }
+
+  const today = new Date();
+  let age = today.getFullYear() - birthYear;
+  if (
+    today.getMonth() + 1 < birthMonth ||
+    (today.getMonth() + 1 === birthMonth && today.getDate() < birthDay)
+  ) {
+    age -= 1;
+  }
+  return age >= 0 ? age : null;
+}
 
 /**
  * Renders the group of biomarker metric cards. Has an optional expandable
@@ -355,6 +383,8 @@ export default function Dashboard() {
   const isMobile                                = width < 768;
   const { getApiCredentials }                   = useAuth0();
   const [firstName, setFirstName]               = useState<string | null>(null);
+  const [biologicalSex, setBiologicalSex]       = useState<string | null>(null);
+  const [age, setAge]                           = useState<number | null>(null);
   const [biomarkers, setBiomarkers]             = useState<Biomarker[]>([]);
   const [isLoading, setIsLoading]               = useState(true);
   const [loadError, setLoadError]               = useState(false);
@@ -367,11 +397,14 @@ export default function Dashboard() {
     async function loadDashboardData() {
       setIsLoading(true);
       setLoadError(false);
+      setBiologicalSex(null);
+      setAge(null);
       try {
         const credentials = await getApiCredentials(API_AUDIENCE);
-        const [userResult, biomarkerResult] = await Promise.allSettled([
+        const [userResult, biomarkerResult, patientProfileResult] = await Promise.allSettled([
           getCurrentUser(credentials.accessToken),
           getBiomarkers (credentials.accessToken),
+          getPatientProfile(credentials.accessToken),
         ]);
 
         if (!isCurrent) return;
@@ -387,6 +420,13 @@ export default function Dashboard() {
           console.error("Failed to load authenticated patient biomarkers:", biomarkerResult.reason);
           setLoadError(true);
           setBiomarkers([]);
+        }
+
+        if (patientProfileResult.status === "fulfilled") {
+          setBiologicalSex(patientProfileResult.value.biological_sex);
+          setAge(getAge(patientProfileResult.value.date_of_birth));
+        } else {
+          console.error("Failed to load authenticated patient profile:", patientProfileResult.reason);
         }
       } catch (error) {
         console.error("Failed to authenticate dashboard requests:", error);
@@ -426,19 +466,19 @@ export default function Dashboard() {
   // cardiovascular biomarker metrics for display in the dashboard, including any hidden metrics that have no data
   const cardiovascularMetrics = useMemo(() => {
     const regularMetrics = cardiovascularDefinitions
-      .map((definition) => buildMetric(biomarkers, definition))
+      .map((definition) => buildMetric(biomarkers, definition, biologicalSex, age))
       .filter((item): item is MetricView => item !== null);
     const bloodPressure = buildBloodPressureMetric(biomarkers);
     const metrics       = bloodPressure ? [...regularMetrics, bloodPressure] : regularMetrics;
     const hidden        = cardiovascularDefinitions
-      .filter((definition) => !buildMetric(biomarkers, definition))
+      .filter((definition) => !buildMetric(biomarkers, definition, biologicalSex, age))
       .map((definition)    => definition.label);
     if (!bloodPressure) hidden.push("Blood Pressure (systolic / diastolic)");
 
     const order = ["APOB", "LPA", "NONHDL", "HDLC", "TG", "BLOOD_PRESSURE", "HSCRP", "VO2"];  // render metric cards in a consistent order
     metrics.sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key));
     return { metrics, hidden };
-  }, [biomarkers]);
+  }, [biomarkers, biologicalSex, age]);
 
   // options for trend chart, including the metric definition and historical data for each biomarker that has data
   const chartOptions = useMemo(

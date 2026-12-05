@@ -1,59 +1,102 @@
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { colors } from "@/theme/color";
-import { fonts } from "@/theme/typography";
+import { fonts }  from "@/theme/typography";
 
-export type MetricStatus = "optimal" | "normal" | "warning";
-export type ChangeTone = "positive" | "negative" | "neutral";
+export type MetricStatus =
+  | "optimal"
+  | "normal"
+  | "warning"
+  | "belowAverage"
+  | "fair"
+  | "good"
+  | "veryGood"
+  | "excellent";
+export type ChangeTone   = "positive" | "negative" | "neutral";
 
 type MetricCardProps = {
-  label: string;
-  value: string | number;
-  unit?: string;
-  status?: MetricStatus;
-  lastMeasuredAt?: string;
-  fullMeasuredAt?: string;
-  change?: string;
-  changeTone?: ChangeTone;
-  changeLabel?: string;
-  trend?: number[];
-  compact?: boolean;
+  label:           string;          // The name of the metric (e.g., "Heart Rate")
+  value:           string | number; // The current value of the metric (e.g., "72")
+  unit?:           string;          // The unit of the metric (e.g., "bpm")
+  status?:         MetricStatus;    // The status of the metric (e.g., "optimal", "normal", "warning")
+  lastMeasuredAt?: string;          // The last measured date in a short format (e.g., "2023-08-15")
+  fullMeasuredAt?: string;          // The last measured date in a full format (e.g., "August 15, 2023")
+  change?:         string;          // The change in the metric value (e.g., "+5", "-3")
+  changeTone?:     ChangeTone;      // The tone of the change (e.g., "positive", "negative", "neutral")
+  changeLabel?:    string;          // The label for the change (e.g., "Increase", "Decrease")
+  trend?:          number[];        // The trend of the metric values
+  compact?:        boolean;         // Whether to display the card in a compact format
 };
 
 const statusStyles = {
   optimal: {
-    color: colors.success,
+    color:           colors.success,
     backgroundColor: colors.success + "18",
-    borderColor: colors.success + "70",
-    label: "Optimal",
+    borderColor:     colors.success + "70",
+    label:           "Optimal",
   },
   normal: {
-    color: colors.info,
+    color:           colors.info,
     backgroundColor: colors.info + "18",
-    borderColor: colors.info + "70",
-    label: "Normal",
+    borderColor:     colors.info + "70",
+    label:           "Normal",
   },
   warning: {
-    color: colors.warning,
+    color:           colors.warning,
     backgroundColor: colors.warning + "18",
-    borderColor: colors.warning + "70",
-    label: "Needs attention",
+    borderColor:     colors.warning + "70",
+    label:           "Needs attention",
+  },
+  belowAverage: {
+    color:           colors.warning,
+    backgroundColor: colors.warning + "18",
+    borderColor:     colors.warning + "70",
+    label:           "Below Average",
+  },
+  fair: {
+    color:           colors.warning,
+    backgroundColor: colors.warning + "18",
+    borderColor:     colors.warning + "70",
+    label:           "Fair",
+  },
+  good: {
+    color:           colors.info,
+    backgroundColor: colors.info + "18",
+    borderColor:     colors.info + "70",
+    label:           "Good",
+  },
+  veryGood: {
+    color:           colors.success,
+    backgroundColor: colors.success + "18",
+    borderColor:     colors.success + "70",
+    label:           "Very Good",
+  },
+  excellent: {
+    color:           colors.success,
+    backgroundColor: colors.success + "18",
+    borderColor:     colors.success + "70",
+    label:           "Excellent",
   },
 };
 
 const changeColors = {
   positive: colors.success,
   negative: colors.warning,
-  neutral: colors.gray3,
+  neutral:  colors.gray3,
 };
 
+/**
+ * Renders a sparkline chart for each metric based on the provided values.
+ * @param param values - An array of numeric values representing the trend of the metric.
+ * @returns 
+ */
 function Sparkline({ values }: { values: number[] }) {
   if (values.length < 2) return <View style={styles.chartPlaceholder} />;
 
-  const min = Math.min(...values);
-  const max = Math.max(...values);
-  const range = max - min || 1;
-  const width = 100;
+  const min    = Math.min(...values);
+  const max    = Math.max(...values);
+  const range  = max - min || 1;
+  const width  = 100;
   const height = 28;
   const points = values.map((value, index) => ({
     x: (index / (values.length - 1)) * width,
@@ -63,9 +106,9 @@ function Sparkline({ values }: { values: number[] }) {
   return (
     <View style={styles.sparkline}>
       {points.slice(0, -1).map((point, index) => {
-        const next = points[index + 1];
-        const dx = next.x - point.x;
-        const dy = next.y - point.y;
+        const next   = points[index + 1];
+        const dx     = next.x - point.x;
+        const dy     = next.y - point.y;
         const length = Math.sqrt(dx * dx + dy * dy);
         return (
           <View
@@ -74,7 +117,7 @@ function Sparkline({ values }: { values: number[] }) {
               styles.sparklineSegment,
               {
                 left: (point.x + next.x) / 2 - length / 2,
-                top: (point.y + next.y) / 2 - 1,
+                top:  (point.y + next.y) / 2 - 1,
                 width: length,
                 transform: [{ rotate: `${Math.atan2(dy, dx)}rad` }],
               },
@@ -131,12 +174,12 @@ export default function MetricCard({
           {change ? `${change} ${changeLabel ?? ""}` : " "}
         </Text>
         <Pressable
-          accessibilityRole="text"
+          accessibilityRole ="text"
           accessibilityLabel={fullMeasuredAt ? `Last measured on ${fullMeasuredAt}` : "Measurement date unavailable"}
-          onHoverIn={() => setShowDateDetail(true)}
-          onHoverOut={() => setShowDateDetail(false)}
+          onHoverIn  ={() => setShowDateDetail(true)}
+          onHoverOut ={() => setShowDateDetail(false)}
           onLongPress={() => setShowDateDetail((current) => !current)}
-          style={styles.dateWrapper}
+          style      ={styles.dateWrapper}
         >
           <Text style={styles.date}>{lastMeasuredAt ?? "—"}</Text>
           {showDateDetail && fullMeasuredAt ? (
