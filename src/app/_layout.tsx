@@ -7,7 +7,17 @@ import { Stack }                      from "expo-router";
 import { SafeAreaProvider }           from "react-native-safe-area-context";
 import { Auth0Provider }              from 'react-native-auth0';
 import { Platform }                   from "react-native";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { LogoutConfirmationProvider } from "@/components/LogoutConfirmation";
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 30_000,
+      retry: 1,
+    },
+  },
+});
 
 const auth0Domain   = process.env.EXPO_PUBLIC_AUTH0_DOMAIN;
 const auth0ClientId = process.env.EXPO_PUBLIC_AUTH0_CLIENT_ID;
@@ -53,12 +63,14 @@ export default function RootLayout() {
   }
 
   return (
-    <Auth0Provider {...auth0Options}>
-      <LogoutConfirmationProvider>
-        <SafeAreaProvider>
-          <Stack screenOptions={{ headerShown: false }} />
-        </SafeAreaProvider>
-      </LogoutConfirmationProvider>
-    </Auth0Provider>
+    <QueryClientProvider client={queryClient}>
+      <Auth0Provider {...auth0Options}>
+        <LogoutConfirmationProvider>
+          <SafeAreaProvider>
+            <Stack screenOptions={{ headerShown: false }} />
+          </SafeAreaProvider>
+        </LogoutConfirmationProvider>
+      </Auth0Provider>
+    </QueryClientProvider>
   );
 }

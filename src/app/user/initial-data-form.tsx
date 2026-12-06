@@ -615,7 +615,7 @@ export default function App() {
         }
 
         if (measurementSystem === "customary") {
-            // Convert kilograms to pounds for display
+            // Convert kilograms to pounds for display, rounds 
             return String(Math.round(weightKg / 0.45359237 * 10) / 10);
         }
 

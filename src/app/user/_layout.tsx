@@ -6,6 +6,7 @@ import {
 } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import { useAuth0 } from 'react-native-auth0';
+import FloatingChatbot from "@/components/FloatingChatbot";
 import { colors } from "@/theme/color";
 
 /* 
@@ -27,7 +28,7 @@ export default function UserLayout() {
     if (!user) {
       router.replace('/');
     }
-  }, [user, isLoading]);
+  }, [user, isLoading, router]);
 
   // Show a loading indicator while Auth0 verifies session
   if (isLoading) {
@@ -43,10 +44,18 @@ export default function UserLayout() {
     return null;
   }
 
-  return <Stack screenOptions={{ headerShown: false }} />;
+  return (
+    <View style={styles.root}>
+      <Stack screenOptions={{ headerShown: false }} />
+      <FloatingChatbot />
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+  },
   loaderContainer: {
     flex: 1,
     justifyContent: 'center',

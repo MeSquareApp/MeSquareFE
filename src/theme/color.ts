@@ -9,24 +9,25 @@ export const colors = {
     // varieties of brand colors
     primaryDark:    '#052b56',
     primaryLight:   '#2d88ef',
-    primarySoft:    "#DCE5FF",
+    primarySoft:    '#DCE5FF',
     secondaryDark:  '#08453e',
     secondaryLight: '#51e9d7',
-    secondarySoft:  "#D9F6F3",
+    secondarySoft:  '#D9F6F3',
 
     // text colors
-    text:         "#1B2230",
-    textMuted:    "#4A5366",
+    text:         '#1B2230',
+    textMid:      '#344054',
+    textMuted:    '#4A5366',
     secondaryInk: '#08453e',
     warningInk:   '#666a71',
 
     // state colors
     info:         '#2F80ED',
     success:      '#27AE60',
-    successSoft:  "#e3f2e9",
+    successSoft:  '#e3f2e9',
     warning:      '#E2B93B',
     warningSoft:  '#FFF1CC',
-    intermediate: "#F2994A",
+    intermediate: '#F2994A',
     error:        '#EB5757',
 
     // black colors
@@ -43,10 +44,10 @@ export const colors = {
 
     background:    '#ffffff',
     footer:        '#e1e3e8',
-    panel:         "#F1F4FD",
-    primaryBorder: "#C9D3F5",
-    surface:       "#FFFFFF",
-    border:        "#E6E9F0",
+    panel:         '#F1F4FD',
+    primaryBorder: '#C9D3F5',
+    surface:       '#FFFFFF',
+    border:        '#E6E9F0',
 
     // Forecast chart colors
     forecastBackground: '#0B1D24',
@@ -68,4 +69,23 @@ export const colors = {
     // Forecast confidence range
     forecastConfidence: '#55C8BE',
     forecastConfidenceOpacity: 0.12,
+
+    // Landing page
+    blueDark: '#2A4A9C',
+    blueTint: '#E4EBFA',
+    navy: '#14244A',
+    heroTop: '#1A3271',
+    heroBottom: '#0F1C5F',
+    bg: '#F5F7FC',
+    white: '#FFFFFF',
+    cardSoft: '#F9FAFB',
+    divider: '#EAECF0',
+    inputBorder: '#D0D5DD',
+    onDark: '#C9D4EE',
+    onDarkEyebrow: '#A9BEF0',
+    green: '#23652F',
+    greenBg: '#DDF0DF',
+    yellowFg: '#6B4E00',
+    yellowBg: '#FBF1C7',
+    heart: '#E0445A',
 }
