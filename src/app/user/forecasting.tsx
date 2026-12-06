@@ -5,7 +5,7 @@ import ForecastTrendCard from "@/components/ForecastTrendCard";
 import ForecastUploadCard from "@/components/ForecastUploadCard";
 import Header from "@/components/Header";
 import Navbar from "@/components/Navbar";
-import type { Forecast, LabPrompt, RiskOut } from "@/lib/forecast";
+import type { Biomarker, Forecast, LabPrompt, RiskOut } from "@/lib/forecast";
 import { API_AUDIENCE, generateTwin, type TwinState } from "@/services/api";
 import { colors } from "@/theme/color";
 import { fonts, fontsize } from "@/theme/typography";
@@ -34,7 +34,7 @@ const r3 = (n: number) => Math.round(n * 1000) / 1000;
 function mapForecasts(state: TwinState): Forecast[] {
   return state.predictions.map((p) => ({
     id: p.biomarker,
-    biomarker: p.biomarker,
+    biomarker: p.biomarker as Biomarker,
     unit: p.unit,
     asOf: p.as_of,
     basis: p.basis,
