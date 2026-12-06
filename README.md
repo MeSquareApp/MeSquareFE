@@ -33,7 +33,6 @@ built from the same Dockerfile `dev` target: open the project in VS Code and
 run **Dev Containers: Reopen in Container**. On first creation it runs
 `npm ci` and copies `.env.example` to `.env.local`.
 
-
 ## Get started without docker
 
 1. Install dependencies
@@ -49,8 +48,8 @@ user ID from the app. Before this works, the backend database must have the
 Auth0 mapping columns and the signed-in Auth0 issuer/subject must be linked to
 an existing MeSquared patient account. Basically the user must have a record
 in the 'users' table on Supabase. This can be done upon initial signup after
-auth0 account creation, when you're taken to the 
-http://localhost:8081/user/signUp page.
+auth0 account creation, when you're taken to the
+<http://localhost:8081/user/signUp> page.
 
 2. Start the app
 
@@ -153,11 +152,10 @@ flaky test or an Actions outage), you can re-run the workflow from the
 failed run's page (**Re-run all jobs**). If a test is genuinely flaky,
 please fix or stabilize it rather than re-running repeatedly.
 
-
 ## Important Note on Authentication-Required Pages
 
 Web pages that require the user to be logged in should be placed in the src/app/user directory. Only pages placed in here will be checked for authentication and will
-redirect those that try to access it without authentication. 
+redirect those that try to access it without authentication.
 
 ## Reading and Writing Database Data Through Protected API Calls
 
