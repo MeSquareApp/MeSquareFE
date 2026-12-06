@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { LayoutChangeEvent, Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
-import { Forecast, toTime, DAY, formatShortDate, formatLongDate, BIOMARKER_NAMES, HERO_SIZE, } from "@/lib/forecast";
+import BiomarkerInfoTip from "@/components/BiomarkerInfoTip";
+import PredictionSourcePill from "@/components/PredictionSourcePill";
+import { Forecast, toTime, DAY, formatShortDate, formatLongDate, BIOMARKER_NAMES, HERO_SIZE, predictionSourceBadge } from "@/lib/forecast";
 import Svg, { Circle, Defs, Line, LinearGradient, Polygon, Polyline, Rect, Stop, Text as SvgText } from "react-native-svg";
 import { colors }          from "@/theme/color";
 import { fonts, fontsize } from "@/theme/typography";
@@ -244,6 +246,7 @@ export default function ForecastTrendCard({ forecasts, selectedId, onSelect, onU
   const shown: Forecast = { ...forecast, history: forecast.history.filter((h) => toTime(h.date) >= cutoff) };
 
   const status = rangeStatus(forecast);
+  const source = predictionSourceBadge(forecast.basis);
   const good   = status === "in";
   const [lead, detail] = DETAIL[status];
 
@@ -251,16 +254,19 @@ export default function ForecastTrendCard({ forecasts, selectedId, onSelect, onU
     <View style={styles.card}>
       {/* title doubles as a dropdown to switch biomarker */}
       <View style={styles.titleWrap}>
-        <Pressable
-          style={styles.titleRow}
-          onPress={() => setMenuOpen((o) => !o)}
-          accessibilityRole="button"
-          accessibilityLabel="Choose a biomarker"
-          accessibilityState={{ expanded: menuOpen }}
-        >
-          <Text style={styles.title}>{names.full}</Text>
-          <Ionicons name={menuOpen ? "chevron-up" : "chevron-down"} size={20} color={colors.text} />
-        </Pressable>
+        <View style={styles.titleHeader}>
+          <Pressable
+            style={styles.titleRow}
+            onPress={() => setMenuOpen((o) => !o)}
+            accessibilityRole="button"
+            accessibilityLabel="Choose a biomarker"
+            accessibilityState={{ expanded: menuOpen }}
+          >
+            <Text style={styles.title}>{names.full}</Text>
+            <Ionicons name={menuOpen ? "chevron-up" : "chevron-down"} size={20} color={colors.text} />
+          </Pressable>
+          <BiomarkerInfoTip key={forecast.biomarker} biomarker={forecast.biomarker} size={20} testID="trend-card-info" />
+        </View>
 
         {menuOpen && (
           <View style={styles.menu}>
@@ -292,7 +298,10 @@ export default function ForecastTrendCard({ forecasts, selectedId, onSelect, onU
         )}
       </View>
 
-      <Text style={styles.sub}>Expected range for your next result · as of {formatLongDate(forecast.asOf)}</Text>
+      <View style={styles.subRow}>
+        <PredictionSourcePill badge={source} />
+        <Text style={styles.sub}>Expected range for your next result · as of {formatLongDate(forecast.asOf)}</Text>
+      </View>
 
       {/* the answer first: big number, status, and how it changed */}
       <View style={styles.hero}>
@@ -377,16 +386,18 @@ function LegendItem({ color, label, box }: { color: string; label: string; box?:
 
 const styles = StyleSheet.create({
   card: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 16, paddingVertical: 18, paddingHorizontal: 24},
-  titleWrap: { position: "relative", zIndex: 20, alignSelf: "flex-start" },
-  titleRow: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 20 },
-  title: { fontFamily: fonts.bold, fontSize: fontsize.xl, color: colors.text },
-  menu: { position: "absolute", top: 48, left: 0, minWidth: 400, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 12, paddingVertical: 6, elevation: 6 },
+  titleWrap: { position: "relative", zIndex: 20, alignSelf: "flex-start", maxWidth: "100%" },
+  titleHeader: { position: "relative", zIndex: 30, flexDirection: "row", alignItems: "center", gap: 8, maxWidth: "100%" },
+  titleRow: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 20, flexShrink: 1 },
+  title: { fontFamily: fonts.bold, fontSize: fontsize.xl, color: colors.text, flexShrink: 1 },
+  menu: { position: "absolute", top: 48, left: 0, zIndex: 20, minWidth: 400, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 12, paddingVertical: 6, elevation: 6 },
   menuLabel: { paddingHorizontal: 16, paddingVertical: 8, fontFamily: fonts.bold, fontSize: fontsize.xs, color: colors.textMuted },
   mencolorstem: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, paddingHorizontal: 16, paddingVertical: 10 },
   mencolorstemOn: { backgroundColor: colors.primarySoft },
   menuName: { fontFamily: fonts.bold, fontSize: fontsize.md, color: colors.text },
   menuMeta: { fontFamily: fonts.regular, fontSize: fontsize.sm, color: colors.textMuted },
-  sub: { marginTop: 2, fontFamily: fonts.regular, fontSize: fontsize.sm, color: colors.textMuted },
+  subRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8, marginTop: 6 },
+  sub: { fontFamily: fonts.regular, fontSize: fontsize.sm, color: colors.textMuted },
   hero: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", alignItems: "flex-end", gap: 12, marginTop: 16 },
   heroValue: { fontFamily: fonts.bold, fontSize: HERO_SIZE, color: colors.text },
   heroUnit: { fontFamily: fonts.regular, fontSize: fontsize.lg, color: colors.textMuted },
