@@ -1,14 +1,16 @@
 import { colors } from "@/theme/color";
 import { fonts }  from "@/theme/typography";
-import { View, Text, StyleSheet, Dimensions, Pressable } from "react-native";
+import { View, Text, StyleSheet, Dimensions, Pressable, useWindowDimensions } from "react-native";
 import { useRouter } from "expo-router";
 
 export default function Footer(){
     const router = useRouter();
+    const { width } = useWindowDimensions();
+    const compact = width < 640;
 
     return (
-      <View style={styles.footer}>
-        <View style={styles.footerLinks}>
+      <View style={[styles.footer, compact && styles.compactFooter]}>
+        <View style={[styles.footerLinks, compact && styles.compactFooterLinks]}>
           <Pressable>
             <Text style={styles.footerLink}>ABOUT US</Text>
           </Pressable>
@@ -26,7 +28,7 @@ export default function Footer(){
           </Pressable>
         </View>
 
-        <Text style={styles.copyright}>
+        <Text style={[styles.copyright, compact && styles.compactCopyright]}>
           Copyright © 2026 Me². All rights reserved.
         </Text>
       </View>
@@ -43,11 +45,16 @@ const styles = StyleSheet.create ({
     justifyContent: "space-between",
     paddingHorizontal: Dimensions.get("window").width * 0.05,
   },
+  compactFooter: {
+    height: "auto", minHeight: 68, flexDirection: "column", justifyContent: "center",
+    paddingVertical: 10, gap: 8,
+  },
   footerLinks: {
     flexDirection: "row",
     alignItems: "center",
     gap: Dimensions.get("window").width * 0.02,
   },
+  compactFooterLinks: { flexWrap: "wrap", justifyContent: "center", gap: 8 },
   footerLink: {
     fontFamily: fonts.regular,
     fontSize: 12,
@@ -58,4 +65,5 @@ const styles = StyleSheet.create ({
     fontSize: 12,
     color: "#9699A5",
   },
+  compactCopyright: { fontSize: 10, textAlign: "center" },
 });
