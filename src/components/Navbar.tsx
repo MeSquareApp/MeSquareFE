@@ -12,6 +12,7 @@ import {
     useWindowDimensions,
 } from "react-native";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
+import { BotMessageSquare } from "lucide-react-native";
 import { useRouter, usePathname } from "expo-router";
 import { useAuth0 } from "react-native-auth0";
 import { useLogoutConfirmation } from "@/components/LogoutConfirmation";
@@ -112,6 +113,13 @@ export default function Navbar() {
           iconName="bar-chart-outline"
           active={pathname === "/user/forecasting"}
           onPress={() => router.push("/user/forecasting")}
+          compact={compact}
+        />
+        <NavItem
+          label="Twinny AI"
+          renderIcon={(color) => <BotMessageSquare size={22} color={color} />}
+          active={pathname === "/user/assistant"}
+          onPress={() => router.push("/user/assistant")}
           compact={compact}
         />
         <NavItem

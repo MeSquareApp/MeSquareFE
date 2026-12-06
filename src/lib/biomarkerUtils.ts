@@ -31,10 +31,31 @@ export type MetricView = {
   changeTone?:     ChangeTone;
   changeLabel?:    string;
   trend:           number[];
+  description?:    string;
 };
 
 type Measurement = { value: number; measuredAt: number };
 const DAY_MS     = 24 * 60 * 60 * 1000; // number of milliseconds in a day
+
+export const BIOMARKER_DESCRIPTIONS: Record<string, string> = {
+  APOB: "Measures the number of cholesterol-carrying particles that can build up in artery walls. Tracking it gives a clearer picture of heart disease risk than standard LDL.",
+  LPA: "Measures a genetically influenced particle that carries cholesterol in the blood. Higher levels can raise your risk of heart disease and narrowed arteries.",
+  NONHDL: "Measures all cholesterol types that can build up in arteries (total cholesterol minus HDL). Lower levels reduce heart disease and stroke risk.",
+  HDLC: "Measures protective cholesterol that helps clear excess cholesterol from your bloodstream. Higher levels support better heart health.",
+  TG: "Measures a type of fat in your blood that stores extra energy from food. Lower levels help reduce strain on your heart and blood vessels.",
+  HSCRP: "Measures low-grade inflammation in the body using a sensitive blood test. Lower levels point to less blood-vessel inflammation and lower heart risk.",
+  VO2: "Measures the maximum amount of oxygen your body can use during hard exercise. Higher levels reflect stronger heart and lung fitness and better long-term health.",
+  BLOOD_PRESSURE: "Measures the force of blood pushing against artery walls as your heart beats and rests. Keeping it in a healthy range lowers your risk of heart disease and stroke.",
+  SBP: "Measures the pressure in your arteries when your heart beats. Keeping it in a healthy range reduces strain on your heart and blood vessels.",
+  DBP: "Measures the pressure in your arteries when your heart rests between beats. Keeping it in a healthy range protects your blood vessels and organs.",
+  RHR: "Measures how many times your heart beats per minute while you are calm and at rest. A lower, steady rate usually reflects better cardiovascular fitness and recovery.",
+  HRV: "Measures the tiny variations in time between heartbeats. Higher values generally signal better recovery, lower stress, and a resilient nervous system.",
+};
+
+export function getBiomarkerDescription(key: string): string | undefined {
+  return BIOMARKER_DESCRIPTIONS[key] ?? BIOMARKER_DESCRIPTIONS[normalizeAbbreviation(key)];
+}
+
 const vo2Percentiles: Record<number, Record<"male" | "female", [number, number, number, number]>> = {
   20: { male: [32.1, 40.1, 48.0, 55.2], female: [23.9, 30.5, 37.6, 44.7] },
   30: { male: [30.2, 35.9, 42.4, 49.2], female: [20.9, 25.3, 30.2, 36.1] },
@@ -272,6 +293,7 @@ export function buildMetric(
     lastMeasuredAt: formatShortDate(latest.measuredAt),
     fullMeasuredAt: formatFullDate(latest.measuredAt),
     trend:          measurements.slice(0, 6).reverse().map((measurement) => measurement.value),
+    description:    getBiomarkerDescription(definition.key),
     ...getChange(measurements, definition.direction),
   };
 }
@@ -319,6 +341,7 @@ export function buildWeeklyWearableMetric(
     lastMeasuredAt: formatShortDate(newestTimestamp),
     fullMeasuredAt: formatFullDate(newestTimestamp),
     trend:          currentWeek.slice().reverse().map((item) => item.value),
+    description:    getBiomarkerDescription(definition.key),
     ...(change ? { change, changeTone: "neutral" as const, changeLabel: "vs. previous week" } : {}),
   };
 }
@@ -354,5 +377,6 @@ export function buildBloodPressureMetric(biomarkers: Biomarker[]): MetricView | 
     lastMeasuredAt: formatShortDate(latestTimestamp),
     fullMeasuredAt: formatFullDate(latestTimestamp),
     trend:          [],
+    description:    getBiomarkerDescription("BLOOD_PRESSURE"),
   };
 }
