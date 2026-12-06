@@ -9,6 +9,7 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
+import { useAuth0 } from "react-native-auth0";
 
 import Chatbot from "@/components/Chatbot";
 import { colors } from "@/theme/color";
@@ -16,13 +17,14 @@ import { fonts } from "@/theme/typography";
 
 export default function FloatingChatbot() {
   const [isOpen, setIsOpen] = useState(false);
+  const { user } = useAuth0();
   const { width, height } = useWindowDimensions();
   const pathname = usePathname();
   const router = useRouter();
   const isWide = width >= 768;
   const fabBottom = isWide ? Math.max(64, Math.round(height * 0.05) + 18) : 28;
 
-  if (pathname === "/user/assistant") {
+  if (!user || pathname === "/user/assistant" || pathname === "/user/signUp") {
     return null;
   }
 
