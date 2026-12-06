@@ -288,3 +288,62 @@ export async function generateTwin(accessToken: string): Promise<TwinResponse> {
   }
   return response.json();
 }
+
+// file upload //
+
+export type VitalsLogResponse = {
+  height_cm: number | null;
+  weight_kg: number | null;
+  systolic_bp: number | null;
+};
+
+async function postExtraction<T>(
+  path: string,
+  accessToken: string,
+  formData: FormData,
+): Promise<T> {
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      Accept: "application/json",
+      // Do NOT set Content-Type — fetch adds the multipart boundary itself.
+    },
+    body: formData,
+  });
+
+  if (!response.ok) {
+    let detail = `Upload failed (${response.status}).`;
+    try {
+      const body: { detail?: unknown } = await response.json();
+      if (typeof body.detail === "string") detail = body.detail;
+    } catch {
+      // Keep the status-based message if the body isn't JSON.
+    }
+    throw new Error(detail);
+  }
+
+  return response.json();
+}
+
+export async function extractBiomarkersFromLabResults(
+  accessToken: string,
+  formData: FormData,
+): Promise<Biomarker[]> {
+  return postExtraction<Biomarker[]>(
+    "/health-data/me/extract-biomarkers-from-lab-results",
+    accessToken,
+    formData,
+  );
+}
+
+export async function extractVitalsFromVisitSummary(
+  accessToken: string,
+  formData: FormData,
+): Promise<VitalsLogResponse> {
+  return postExtraction<VitalsLogResponse>(
+    "/health-data/me/extract-vitals-from-visit-summary",
+    accessToken,
+    formData,
+  );
+}

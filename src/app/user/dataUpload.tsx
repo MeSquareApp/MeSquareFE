@@ -26,6 +26,7 @@ import {
 } from "lucide-react-native";
 import { useState } from "react";
 import {
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -35,6 +36,13 @@ import {
   View,
   useWindowDimensions,
 } from "react-native";
+
+import {
+  API_AUDIENCE,
+  extractBiomarkersFromLabResults,
+  extractVitalsFromVisitSummary,
+} from "@/services/api";
+import { useAuth0 } from "react-native-auth0";
 
 type FeedbackBanner =
   | { kind: "none" }
@@ -54,6 +62,22 @@ function formatFileSize(bytes?: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function buildUploadForm(asset: DocumentPicker.DocumentPickerAsset): FormData {
+  const form = new FormData();
+  if (Platform.OS === "web" && asset.file) {
+    // Web: expo-document-picker provides a real browser File.
+    form.append("file", asset.file);
+  } else {
+    // Native: fetch accepts a { uri, name, type } descriptor.
+    form.append("file", {
+      uri: asset.uri,
+      name: asset.name,
+      type: asset.mimeType ?? "application/octet-stream",
+    } as unknown as Blob);
+  }
+  return form;
 }
 
 export default function FileUpload() {
@@ -78,6 +102,10 @@ export default function FileUpload() {
     kind: "none",
   });
 
+  const { getApiCredentials } = useAuth0();
+  const [uploading, setUploading] = useState(false);
+  const [docType, setDocType] = useState<"lab" | "visit">("lab");
+
   const { width } = useWindowDimensions();
   const isMobile = width < 768;
 
@@ -87,8 +115,7 @@ export default function FileUpload() {
     setCurrentDate(next);
   };
 
-  const isToday =
-    currentDate.toDateString() === new Date().toDateString();
+  const isToday = currentDate.toDateString() === new Date().toDateString();
 
   const formattedDate = currentDate.toLocaleDateString("en-US", {
     weekday: "short",
@@ -149,6 +176,64 @@ export default function FileUpload() {
 
   const removeFile = (uri: string) => {
     setFiles((prev) => prev.filter((f) => f.uri !== uri));
+  };
+
+  const uploadFiles = async () => {
+    if (files.length === 0 || uploading) return;
+    setUploading(true);
+    setUploadFeedback({
+      kind: "info",
+      message: `Analyzing ${files.length} file${files.length === 1 ? "" : "s"}…`,
+    });
+
+    try {
+      const { accessToken } = await getApiCredentials(API_AUDIENCE);
+      let succeeded = 0;
+      const failures: string[] = [];
+
+      for (const asset of files) {
+        try {
+          const form = buildUploadForm(asset);
+          if (docType === "lab") {
+            await extractBiomarkersFromLabResults(accessToken, form);
+          } else {
+            await extractVitalsFromVisitSummary(accessToken, form);
+          }
+          succeeded += 1;
+        } catch (err) {
+          failures.push(
+            `${asset.name} (${err instanceof Error ? err.message : "failed"})`,
+          );
+        }
+      }
+
+      if (failures.length === 0) {
+        setFiles([]);
+        setUploadFeedback({
+          kind: "success",
+          message: `${succeeded} file${succeeded === 1 ? "" : "s"} analyzed. Your Digital Twin is updating.`,
+        });
+      } else {
+        const failed = new Set(failures.map((f) => f.split(" (")[0]));
+        setFiles((prev) => prev.filter((f) => failed.has(f.name)));
+        setUploadFeedback({
+          kind: "error",
+          message:
+            (succeeded > 0 ? `${succeeded} analyzed. ` : "") +
+            `Couldn't process: ${failures.join(", ")}`,
+        });
+      }
+    } catch (err) {
+      setUploadFeedback({
+        kind: "error",
+        message:
+          err instanceof Error
+            ? `Upload failed: ${err.message}`
+            : "Upload failed.",
+      });
+    } finally {
+      setUploading(false);
+    }
   };
 
   const handleSaveWeight = () => {
@@ -331,6 +416,59 @@ export default function FileUpload() {
                 ))}
               </View>
             )}
+            {files.length > 0 && (
+              <View style={styles.uploadActions}>
+                <View style={styles.docTypeToggle}>
+                  <TouchableOpacity
+                    style={[
+                      styles.docTypeOption,
+                      docType === "lab" && styles.docTypeOptionActive,
+                    ]}
+                    onPress={() => setDocType("lab")}
+                  >
+                    <Text
+                      style={[
+                        styles.docTypeText,
+                        docType === "lab" && styles.docTypeTextActive,
+                      ]}
+                    >
+                      Lab Results
+                    </Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[
+                      styles.docTypeOption,
+                      docType === "visit" && styles.docTypeOptionActive,
+                    ]}
+                    onPress={() => setDocType("visit")}
+                  >
+                    <Text
+                      style={[
+                        styles.docTypeText,
+                        docType === "visit" && styles.docTypeTextActive,
+                      ]}
+                    >
+                      Visit Summary
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+
+                <TouchableOpacity
+                  style={[
+                    styles.secondaryButton,
+                    uploading && styles.buttonDisabled,
+                  ]}
+                  onPress={uploadFiles}
+                  disabled={uploading}
+                >
+                  <Text style={styles.secondaryButtonText}>
+                    {uploading
+                      ? "Analyzing…"
+                      : `Analyze ${files.length} file${files.length === 1 ? "" : "s"}`}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            )}
           </View>
 
           {/* 2. Daily Activity Manual Logging */}
@@ -350,7 +488,9 @@ export default function FileUpload() {
               </View>
             </View>
 
-            <View style={[styles.activityGrid, isMobile && styles.columnLayout]}>
+            <View
+              style={[styles.activityGrid, isMobile && styles.columnLayout]}
+            >
               <View style={styles.sliderCard}>
                 <View style={styles.sliderHeader}>
                   <Moon size={16} color={colors.primary} />
@@ -571,7 +711,11 @@ export default function FileUpload() {
   );
 }
 
-function InlineBanner({ banner }: { banner: Exclude<FeedbackBanner, { kind: "none" }> }) {
+function InlineBanner({
+  banner,
+}: {
+  banner: Exclude<FeedbackBanner, { kind: "none" }>;
+}) {
   const isError = banner.kind === "error";
   const isSuccess = banner.kind === "success";
 
@@ -591,11 +735,7 @@ function InlineBanner({ banner }: { banner: Exclude<FeedbackBanner, { kind: "non
       ? colors.green
       : colors.primaryDark;
 
-  const Icon = isError
-    ? AlertCircle
-    : isSuccess
-      ? CheckCircle2
-      : Clock;
+  const Icon = isError ? AlertCircle : isSuccess ? CheckCircle2 : Clock;
 
   return (
     <View style={[styles.banner, { backgroundColor: bgColor, borderColor }]}>
@@ -885,6 +1025,37 @@ const styles = StyleSheet.create({
   },
   fileRemoveBtn: {
     padding: 4,
+  },
+  uploadActions: {
+    gap: 10,
+  },
+  docTypeToggle: {
+    flexDirection: "row",
+    gap: 8,
+  },
+  docTypeOption: {
+    flex: 1,
+    paddingVertical: 9,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.cardSoft,
+    alignItems: "center",
+  },
+  docTypeOptionActive: {
+    borderColor: colors.secondary,
+    backgroundColor: colors.secondarySoft,
+  },
+  docTypeText: {
+    fontFamily: fonts.bold,
+    fontSize: fontsize.sm,
+    color: colors.textMuted,
+  },
+  docTypeTextActive: {
+    color: colors.secondaryDark,
+  },
+  buttonDisabled: {
+    opacity: 0.6,
   },
   activityGrid: {
     flexDirection: "row",
