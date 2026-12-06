@@ -2,6 +2,7 @@
   File partially generated with Copilot gpt-6-luna. All generated code has been reviewed and modified
   by the development team to ensure correctness, security, and maintainability.
 */
+import type { RiskOut } from "@/lib/forecast";
 
 const requiredEnv = (name: string, value: string | undefined): string => {
   if (!value) {
@@ -258,8 +259,6 @@ export async function getPatientProfile(
 
   return response.json();
 }
-
-import type { RiskOut } from "@/lib/forecast";
 
 export type TwinPrediction = {
   biomarker: string;

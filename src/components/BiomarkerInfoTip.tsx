@@ -5,26 +5,41 @@ import { Biomarker, BIOMARKER_NAMES } from "@/lib/forecast";
 import { colors } from "@/theme/color";
 import { fonts, fontsize } from "@/theme/typography";
 
-type BiomarkerInfoTipProps = {
-  biomarker: Biomarker;
+type BiomarkerInfoTipSource =
+  | { biomarker: Biomarker; title?: never; description?: never }
+  | { biomarker?: never; description: string; title?: string };
+
+type BiomarkerInfoTipProps = BiomarkerInfoTipSource & {
   size?: number;
   align?: "left" | "right";
+  placement?: "below" | "above";
   onOpenChange?: (open: boolean) => void;
   testID?: string;
 };
 
 export default function BiomarkerInfoTip({
-  biomarker,
   size = 18,
   align = "left",
+  placement = "below",
   onOpenChange,
   testID,
+  ...source
 }: BiomarkerInfoTipProps) {
   const [hovered, setHovered] = useState(false);
   const [pinned, setPinned] = useState(false);
 
   const open = hovered || pinned;
-  const info = BIOMARKER_NAMES[biomarker];
+  const info = source.biomarker
+    ? {
+        title: BIOMARKER_NAMES[source.biomarker].full,
+        short: BIOMARKER_NAMES[source.biomarker].short,
+        description: BIOMARKER_NAMES[source.biomarker].description,
+      }
+    : {
+        title: source.title,
+        short: source.title,
+        description: source.description,
+      };
 
   const handleHoverIn = () => {
     setHovered(true);
@@ -54,7 +69,7 @@ export default function BiomarkerInfoTip({
         onHoverOut={handleHoverOut}
         onPress={handlePress}
         accessibilityRole="button"
-        accessibilityLabel={`About ${info.short}`}
+        accessibilityLabel={info.short ? `About ${info.short}` : "Biomarker information"}
         accessibilityHint={info.description}
         accessibilityState={{ expanded: open }}
         style={styles.trigger}
@@ -69,9 +84,13 @@ export default function BiomarkerInfoTip({
       {open && (
         <View
           testID={testID ? `${testID}-popover` : undefined}
-          style={[styles.popover, { top: size + 8 }, align === "right" ? styles.popoverRight : styles.popoverLeft]}
+          style={[
+            styles.popover,
+            placement === "above" ? { bottom: size + 8 } : { top: size + 8 },
+            align === "right" ? styles.popoverRight : styles.popoverLeft,
+          ]}
         >
-          <Text style={styles.popoverTitle}>{info.full}</Text>
+          {info.title ? <Text style={styles.popoverTitle}>{info.title}</Text> : null}
           <Text style={styles.popoverBody}>{info.description}</Text>
         </View>
       )}
