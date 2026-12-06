@@ -1,7 +1,7 @@
 import {
   API_AUDIENCE,
+  ApiError,
   createUserAccount,
-  updatePatientProfile,
   type MeSquaredRole,
 } from "@/services/api";
 import { colors } from "@/theme/color";
@@ -156,9 +156,13 @@ export default function SignUp() {
 
     setIsSubmitting(true);
     setNotification(null);
-    let accountCreated = false;
+    const nextRoute =
+      role === "patient" ? "/user/initial-data-form" : "/user/dashboard";
     try {
       const credentials = await getApiCredentials(API_AUDIENCE);
+      if (!credentials?.accessToken) {
+        throw new Error("Missing access token for MeSquared API.");
+      }
       if (role === "patient") {
         await createUserAccount(credentials.accessToken, {
           first_name: normalizedFirstName,
@@ -174,14 +178,6 @@ export default function SignUp() {
           role,
         });
       }
-      accountCreated = true;
-
-      if (role === "patient") {
-        await updatePatientProfile(credentials.accessToken, {
-          date_of_birth: dateOfBirth,
-          biological_sex: sex,
-        });
-      }
 
       setNotification({
         type: "success",
@@ -190,18 +186,18 @@ export default function SignUp() {
             ? "Account created. Taking you to the patient intake form..."
             : "Account created. Taking you to your dashboard...",
       });
-      router.replace(
-        role === "patient" ? "/user/initial-data-form" : "/user/dashboard",
-      );
+      router.replace(nextRoute);
     } catch (error) {
+      if (error instanceof ApiError && error.status === 409) {
+        router.replace(nextRoute);
+        return;
+      }
       console.error("MeSquared account creation failed:", error);
       setNotification({
         type: "error",
         message:
           error instanceof Error
-            ? accountCreated
-              ? `Your account was created, but saving the patient profile failed: ${error.message}`
-              : error.message
+            ? error.message
             : "Account creation failed. Please try again.",
       });
     } finally {
