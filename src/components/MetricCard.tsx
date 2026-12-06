@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import BiomarkerInfoTip from "@/components/BiomarkerInfoTip";
 import { colors } from "@/theme/color";
 import { fonts }  from "@/theme/typography";
 
@@ -26,6 +27,7 @@ type MetricCardProps = {
   changeLabel?:    string;          // The label for the change (e.g., "Increase", "Decrease")
   trend?:          number[];        // The trend of the metric values
   compact?:        boolean;         // Whether to display the card in a compact format
+  description?:    string;          // Plain-language explanation of what the metric measures and why it matters
 };
 
 const statusStyles = {
@@ -141,18 +143,31 @@ export default function MetricCard({
   changeLabel,
   trend = [],
   compact = false,
+  description,
 }: MetricCardProps) {
   const [showDateDetail, setShowDateDetail] = useState(false);
+  const [tipOpen, setTipOpen] = useState(false);
   const statusStyle = status ? statusStyles[status] : null;
 
   return (
     <View style={[
       styles.card,
       compact && styles.compactCard,
+      tipOpen && styles.cardTipOpen,
       { borderColor: statusStyle?.borderColor ?? colors.gray5 },
     ]}>
       <View style={styles.cardTopRow}>
-        <Text style={styles.label} numberOfLines={2}>{label}</Text>
+        <View style={styles.labelRow}>
+          <Text style={styles.label} numberOfLines={2}>{label}</Text>
+          {description ? (
+            <BiomarkerInfoTip
+              title={label}
+              description={description}
+              size={15}
+              onOpenChange={setTipOpen}
+            />
+          ) : null}
+        </View>
         {statusStyle ? (
           <Text style={[styles.statusBadge, { color: statusStyle.color, backgroundColor: statusStyle.backgroundColor }]}>
             {statusStyle.label}
@@ -195,6 +210,9 @@ export default function MetricCard({
 
 const styles = StyleSheet.create({
   card: {
+    position: "relative",
+    zIndex: 1,
+    overflow: "visible",
     flexBasis: "31%",
     minWidth: 190,
     minHeight: 164,
@@ -206,15 +224,26 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
     justifyContent: "space-between",
   },
+  cardTipOpen: { zIndex: 100, elevation: 10 },
   compactCard: { flexBasis: "100%", minWidth: 0, flexGrow: 1 },
   cardTopRow: {
+    position: "relative",
+    zIndex: 20,
     minHeight: 25,
     flexDirection: "row",
     alignItems: "flex-start",
     justifyContent: "space-between",
     gap: 6,
   },
-  label: { flex: 1, fontFamily: fonts.regular, fontSize: 12, color: colors.gray3 },
+  labelRow: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    zIndex: 20,
+  },
+  label: { flexShrink: 1, fontFamily: fonts.regular, fontSize: 12, color: colors.gray3 },
   statusBadge: {
     flexShrink: 0,
     alignSelf: "flex-start",
