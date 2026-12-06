@@ -1,26 +1,27 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { 
   StyleSheet,
   View,
   ActivityIndicator,
-  Platform,
 } from "react-native";
 import { colors }       from "../theme/color";
 import { useAuth0 }     from 'react-native-auth0';
 import { useRouter }    from 'expo-router';
-import { API_AUDIENCE } from "@/services/api";
+import {
+  API_AUDIENCE,
+  getCurrentUser,
+  isAccountMissingError,
+} from "@/services/api";
+import { AccountVerificationError } from "@/components/AccountVerificationError";
 import { useLogoutConfirmation } from "../components/LogoutConfirmation";
 import LandingPage from '@/app/pages/landing/landing-page';
 import { supabase } from '../../lib/supabase';
 
-
-type AuthDestination = '/user/dashboard';
-
-const AUTH_DESTINATION_KEY = 'mesquared.authDestination';
-
 export default function Index() {
   const {
     authorize,
+    clearSession,
+    getApiCredentials,
     user,
     isLoading,
   } = useAuth0();
@@ -28,39 +29,69 @@ export default function Index() {
     cancelLogout,
   } = useLogoutConfirmation();
   const router = useRouter();
-  const [authDestination, setAuthDestination] =
-    useState<AuthDestination | null>(null);
+  const [verificationError, setVerificationError] = useState<string | null>(null);
+  const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
-    if (isLoading) {
+    if (isLoading || !user) {
       return;
     }
 
-    if (user) {
-      let destination: AuthDestination =
-        authDestination ?? '/user/dashboard';
-      if (Platform.OS === 'web') {
-        const storedDestination = window.sessionStorage.getItem(
-          AUTH_DESTINATION_KEY,
-        );
-        if (storedDestination === '/user/dashboard') {
-          destination = storedDestination;
+    let isCurrent = true;
+
+    async function routeAuthenticatedUser() {
+      try {
+        const credentials = await getApiCredentials(API_AUDIENCE);
+        if (!credentials?.accessToken) {
+          throw new Error('Missing access token for MeSquared API.');
         }
-        window.sessionStorage.removeItem(AUTH_DESTINATION_KEY);
+        await getCurrentUser(credentials.accessToken);
+        if (isCurrent) {
+          router.replace('/user/dashboard');
+        }
+      } catch (error) {
+        if (!isCurrent) return;
+        if (isAccountMissingError(error)) {
+          router.replace('/user/signUp');
+          return;
+        }
+        console.error('Failed to verify MeSquared account after login:', error);
+        setVerificationError(
+          error instanceof Error
+            ? error.message
+            : 'Unable to verify your Me² account right now.',
+        );
       }
-
-      router.replace(destination);
-      return;
     }
 
+    void routeAuthenticatedUser();
+
+    return () => {
+      isCurrent = false;
+    };
   }, [
-    authDestination,
+    getApiCredentials,
     isLoading,
+    retryCount,
     router,
     user,
   ]);
 
-  if (isLoading) {
+  const handleRetryVerification = useCallback(() => {
+    setVerificationError(null);
+    setRetryCount((count) => count + 1);
+  }, []);
+
+  const handleSignOutFromError = useCallback(async () => {
+    try {
+      await clearSession();
+      setVerificationError(null);
+    } catch (error) {
+      console.error('Sign out failed:', error);
+    }
+  }, [clearSession]);
+
+  if (isLoading || (user && !verificationError)) {
     return (
       <View style={styles.center}>
         <ActivityIndicator size="large" color={colors.primary} />
@@ -68,26 +99,25 @@ export default function Index() {
     );
   }
 
+  if (user && verificationError) {
+    return (
+      <AccountVerificationError
+        message={verificationError}
+        onRetry={handleRetryVerification}
+        onSignOut={() => void handleSignOutFromError()}
+      />
+    );
+  }
+
   // Auth0 Trigger Handlers
   const handleLogin = async () => {
     cancelLogout();
-    setAuthDestination('/user/dashboard');
-    if (Platform.OS === 'web') {
-      window.sessionStorage.setItem(
-        AUTH_DESTINATION_KEY,
-        '/user/dashboard',
-      );
-    }
     try {
       await authorize({
         audience: API_AUDIENCE,
         scope: 'openid profile email',
       });
     } catch (e) {
-      if (Platform.OS === 'web') {
-        window.sessionStorage.removeItem(AUTH_DESTINATION_KEY);
-      }
-      setAuthDestination(null);
       console.error('Login Error:', e);
     }
   };

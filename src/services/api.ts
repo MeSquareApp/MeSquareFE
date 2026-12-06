@@ -117,6 +117,35 @@ export type UserProfile = Pick<
 
 // More types will be needed to support other functions.
 
+export class ApiError extends Error {
+  readonly status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+  }
+}
+
+export function isAccountMissingError(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 404;
+}
+
+async function parseErrorDetail(
+  response: Response,
+  fallback: string,
+): Promise<string> {
+  try {
+    const body: { detail?: unknown } = await response.json();
+    if (typeof body.detail === "string") {
+      return body.detail;
+    }
+  } catch {
+    return fallback;
+  }
+  return fallback;
+}
+
 export async function getCurrentUser(
   accessToken: string,
 ): Promise<UserProfile> {
@@ -128,16 +157,11 @@ export async function getCurrentUser(
   });
 
   if (!response.ok) {
-    let detail = `Failed to fetch user profile (${response.status}).`;
-    try {
-      const body: { detail?: unknown } = await response.json();
-      if (typeof body.detail === "string") {
-        detail = body.detail;
-      }
-    } catch {
-      // Keep the status-based message if the response isn't JSON.
-    }
-    throw new Error(detail);
+    const detail = await parseErrorDetail(
+      response,
+      `Failed to fetch user profile (${response.status}).`,
+    );
+    throw new ApiError(detail, response.status);
   }
 
   return response.json();

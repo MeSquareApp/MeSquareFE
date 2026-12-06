@@ -1,12 +1,18 @@
-import { useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { 
   View,
   ActivityIndicator, 
   StyleSheet,
 } from 'react-native';
-import { Stack, useRouter } from 'expo-router';
+import { Stack, usePathname, useRouter } from 'expo-router';
 import { useAuth0 } from 'react-native-auth0';
 import FloatingChatbot from "@/components/FloatingChatbot";
+import { AccountVerificationError } from "@/components/AccountVerificationError";
+import {
+  API_AUDIENCE,
+  getCurrentUser,
+  isAccountMissingError,
+} from "@/services/api";
 import { colors } from "@/theme/color";
 
 /* 
@@ -15,9 +21,21 @@ import { colors } from "@/theme/color";
   using jwt's anyways. Using 'user' from Auth0 is fine to handle page guarding.
 */
 
+type AccountGateState =
+  | { status: 'checking'; sub: string | null }
+  | { status: 'registered'; sub: string }
+  | { status: 'unregistered'; sub: string }
+  | { status: 'error'; sub: string; message: string };
+
 export default function UserLayout() {
-  const { user, isLoading } = useAuth0();
+  const { user, isLoading, getApiCredentials, clearSession } = useAuth0();
   const router = useRouter();
+  const pathname = usePathname();
+  const [accountGate, setAccountGate] = useState<AccountGateState>({
+    status: 'checking',
+    sub: null,
+  });
+  const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
     if (isLoading) return;
@@ -30,8 +48,79 @@ export default function UserLayout() {
     }
   }, [user, isLoading, router]);
 
-  // Show a loading indicator while Auth0 verifies session
-  if (isLoading) {
+  const userSub = user?.sub ?? '';
+  const needsAccountCheck = Boolean(
+    !isLoading &&
+      user &&
+      (accountGate.sub !== userSub ||
+        (accountGate.status === 'unregistered' && pathname !== '/user/signUp')),
+  );
+
+  useEffect(() => {
+    if (!needsAccountCheck || !user) return;
+
+    let isCurrent = true;
+
+    async function verifyAccount() {
+      try {
+        const credentials = await getApiCredentials(API_AUDIENCE);
+        if (!credentials?.accessToken) {
+          throw new Error('Missing access token for MeSquared API.');
+        }
+        await getCurrentUser(credentials.accessToken);
+        if (isCurrent) {
+          setAccountGate({ status: 'registered', sub: userSub });
+        }
+      } catch (error) {
+        if (!isCurrent) return;
+        if (isAccountMissingError(error)) {
+          setAccountGate({ status: 'unregistered', sub: userSub });
+          return;
+        }
+        console.error('Failed to verify MeSquared account in UserLayout:', error);
+        setAccountGate({
+          status: 'error',
+          sub: userSub,
+          message:
+            error instanceof Error
+              ? error.message
+              : 'Unable to verify your Me² account.',
+        });
+      }
+    }
+
+    void verifyAccount();
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [getApiCredentials, needsAccountCheck, retryCount, user, userSub]);
+
+  useEffect(() => {
+    if (isLoading || !user || needsAccountCheck) return;
+
+    if (accountGate.status === 'unregistered' && pathname !== '/user/signUp') {
+      router.replace('/user/signUp');
+    } else if (accountGate.status === 'registered' && pathname === '/user/signUp') {
+      router.replace('/user/dashboard');
+    }
+  }, [accountGate.status, isLoading, needsAccountCheck, pathname, router, user]);
+
+  const handleRetry = useCallback(() => {
+    setAccountGate({ status: 'checking', sub: null });
+    setRetryCount((count) => count + 1);
+  }, []);
+
+  const handleSignOut = useCallback(async () => {
+    try {
+      await clearSession();
+      router.replace('/');
+    } catch (error) {
+      console.error('Sign out failed:', error);
+    }
+  }, [clearSession, router]);
+
+  if (isLoading || (user && (needsAccountCheck || accountGate.status === 'checking'))) {
     return (
       <View style={styles.loaderContainer}>
         <ActivityIndicator size="large" color={colors.primary} />
@@ -39,15 +128,31 @@ export default function UserLayout() {
     );
   }
 
-  // If there is no user, render nothing while router.replace('/') completes
   if (!user) {
     return null;
   }
 
+  if (accountGate.status === 'unregistered' && pathname !== '/user/signUp') {
+    return null;
+  }
+
+  if (accountGate.status === 'error' && pathname !== '/user/signUp') {
+    return (
+      <AccountVerificationError
+        message={accountGate.message}
+        onRetry={handleRetry}
+        onSignOut={() => void handleSignOut()}
+      />
+    );
+  }
+
+  const showFloatingChatbot =
+    accountGate.status === 'registered' && pathname !== '/user/signUp';
+
   return (
     <View style={styles.root}>
       <Stack screenOptions={{ headerShown: false }} />
-      <FloatingChatbot />
+      {showFloatingChatbot && <FloatingChatbot />}
     </View>
   );
 }
