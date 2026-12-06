@@ -1,4 +1,11 @@
-import { buildMetric, type MetricDefinition } from "../biomarkerUtils";
+import {
+  BIOMARKER_DESCRIPTIONS,
+  buildBloodPressureMetric,
+  buildMetric,
+  buildWeeklyWearableMetric,
+  getBiomarkerDescription,
+  type MetricDefinition,
+} from "../biomarkerUtils";
 import type { Biomarker } from "@/services/api";
 
 const hdlDefinition: MetricDefinition = {
@@ -64,5 +71,88 @@ describe("VO2 status", () => {
     expect(getMetricStatus(vo2Definition, 30, "Female", 80)).toBeNull();
     expect(getMetricStatus(vo2Definition, 30, "unknown", 40)).toBeNull();
     expect(getMetricStatus(vo2Definition, 30, "Female")).toBeNull();
+  });
+});
+
+describe("biomarker descriptions", () => {
+  const dashboardKeys = [
+    "APOB",
+    "LPA",
+    "NONHDL",
+    "HDLC",
+    "TG",
+    "HSCRP",
+    "VO2",
+    "BLOOD_PRESSURE",
+    "SBP",
+    "DBP",
+    "RHR",
+    "HRV",
+  ];
+
+  it("provides plain-language descriptions for every dashboard biomarker key", () => {
+    for (const key of dashboardKeys) {
+      const description = BIOMARKER_DESCRIPTIONS[key];
+      expect(typeof description).toBe("string");
+      expect(description.trim().length).toBeGreaterThan(20);
+      expect(getBiomarkerDescription(key)).toBe(description);
+    }
+  });
+
+  it("resolves normalized abbreviations and returns undefined for unknown keys", () => {
+    expect(getBiomarkerDescription("non-hdl")).toBe(BIOMARKER_DESCRIPTIONS.NONHDL);
+    expect(getBiomarkerDescription("hs-crp")).toBe(BIOMARKER_DESCRIPTIONS.HSCRP);
+    expect(getBiomarkerDescription("UNKNOWN_BIOMARKER")).toBeUndefined();
+  });
+
+  it("populates description on built cardiovascular, wearable, and blood pressure metrics", () => {
+    const biomarkers: Biomarker[] = [
+      {
+        id: "b1",
+        biomarker_abbr: "HDLC",
+        value: 55,
+        unit: "mg/dL",
+        measurement_method: "lab",
+        measured_at: "2026-01-01T00:00:00Z",
+      },
+      {
+        id: "b2",
+        biomarker_abbr: "RHR",
+        value: 58,
+        unit: "bpm",
+        measurement_method: "wearable",
+        measured_at: "2026-01-02T00:00:00Z",
+      },
+      {
+        id: "b3",
+        biomarker_abbr: "SBP",
+        value: 116,
+        unit: "mmHg",
+        measurement_method: "manual",
+        measured_at: "2026-01-03T00:00:00Z",
+      },
+      {
+        id: "b4",
+        biomarker_abbr: "DBP",
+        value: 74,
+        unit: "mmHg",
+        measurement_method: "manual",
+        measured_at: "2026-01-03T00:00:00Z",
+      },
+    ];
+
+    const hdlMetric = buildMetric(biomarkers, hdlDefinition, "Female");
+    const rhrMetric = buildWeeklyWearableMetric(biomarkers, {
+      key: "RHR",
+      label: "Resting Heart Rate",
+      unit: "bpm",
+      aliases: ["RHR"],
+      direction: "neutral",
+    });
+    const bpMetric = buildBloodPressureMetric(biomarkers);
+
+    expect(hdlMetric?.description).toBe(BIOMARKER_DESCRIPTIONS.HDLC);
+    expect(rhrMetric?.description).toBe(BIOMARKER_DESCRIPTIONS.RHR);
+    expect(bpMetric?.description).toBe(BIOMARKER_DESCRIPTIONS.BLOOD_PRESSURE);
   });
 });

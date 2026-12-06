@@ -25,6 +25,7 @@ import {
   getPatientProfile,
   type Biomarker,
 } from "@/services/api";
+import BiomarkerInfoTip from "@/components/BiomarkerInfoTip";
 import MetricCard from "@/components/MetricCard";
 import Navbar from "@/components/Navbar";
 import Header from "@/components/Header";
@@ -35,6 +36,7 @@ import {
   buildBloodPressureMetric,
   buildMetric,
   buildWeeklyWearableMetric,
+  getBiomarkerDescription,
   getMetricHistory,
   type MetricDefinition,
   type MetricHistoryPoint,
@@ -50,10 +52,13 @@ type MetricGroupProps = {
 };
 
 type WearableMetricProps = {
-  metric: MetricView | null;
-  label:  string;
-  unit:   string;
-  symbol: string;
+  metric:        MetricView | null;
+  label:         string;
+  unit:          string;
+  symbol:        string;
+  description?:  string;
+  tipAlign?:     "left" | "right";
+  tipPlacement?: "below" | "above";
 };
 
 /**
@@ -130,6 +135,7 @@ function MetricGroup({ title, metrics, hiddenMetrics, compact }: MetricGroupProp
               changeLabel   ={metric.changeLabel}
               trend         ={metric.trend}
               compact       ={compact}
+              description   ={metric.description}
             />
           ))}
         </View>
@@ -171,12 +177,32 @@ function MetricGroup({ title, metrics, hiddenMetrics, compact }: MetricGroupProp
   );
 }
 
-function WearableMetric({ metric, label, unit, symbol }: WearableMetricProps) {
+function WearableMetric({
+  metric,
+  label,
+  unit,
+  symbol,
+  description,
+  tipAlign = "left",
+  tipPlacement = "below",
+}: WearableMetricProps) {
+  const [tipOpen, setTipOpen] = useState(false);
+
   return (
-    <View style={styles.wearableMetric}>
+    <View style={[styles.wearableMetric, tipOpen && styles.wearableMetricTipOpen]}>
       <View style={styles.wearableIconRow}>
         <Text style={styles.wearableIcon}>{symbol}</Text>
         <Text style={styles.wearableMetricLabel}>{label}</Text>
+        {description ? (
+          <BiomarkerInfoTip
+            title={metric?.label ?? label}
+            description={description}
+            size={14}
+            align={tipAlign}
+            placement={tipPlacement}
+            onOpenChange={setTipOpen}
+          />
+        ) : null}
       </View>
       {metric ? (
         <>
@@ -212,6 +238,7 @@ function TrendChart({ options, selectedKey, onSelect, compact = false }: TrendCh
   const [chartWidth, setChartWidth] = useState(0);
   const [activePointIndex, setActivePointIndex] = useState<number | null>(null);
   const selected    = options.find((option) => option.definition.key === selectedKey) ?? options[0];
+  const selectedDescription = selected ? getBiomarkerDescription(selected.definition.key) : undefined;
   const history     = selected?.history ?? [];
   const values      = history.map((point) => point.value);
   const rawMin      = values.length ? Math.min(...values) : 0;
@@ -239,17 +266,29 @@ function TrendChart({ options, selectedKey, onSelect, compact = false }: TrendCh
         <View style={styles.trendInnerContainer}>
           <View style={styles.trendHeader}>
             <View style={styles.trendHeadingGroup}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`Selected biomarker: ${selected?.definition.label ?? "Choose biomarker"}. Change selection.`}
-                onPress={() => setPickerOpen(true)}
-                style={styles.trendPicker}
-              >
-                <Text style={styles.trendPickerText} numberOfLines={1}>
-                  {selected ? `${selected.definition.label} Trend` : "Select biomarker"}
-                </Text>
-                <ChevronDown size={16} color={colors.gray3} strokeWidth={2} />
-              </Pressable>
+              <View style={styles.trendTitleRow}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Selected biomarker: ${selected?.definition.label ?? "Choose biomarker"}. Change selection.`}
+                  onPress={() => setPickerOpen(true)}
+                  style={styles.trendPicker}
+                >
+                  <Text style={styles.trendPickerText} numberOfLines={1}>
+                    {selected ? `${selected.definition.label} Trend` : "Select biomarker"}
+                  </Text>
+                  <ChevronDown size={16} color={colors.gray3} strokeWidth={2} />
+                </Pressable>
+                {selected && selectedDescription ? (
+                  <BiomarkerInfoTip
+                    key={selected.definition.key}
+                    title={selected.definition.label}
+                    description={selectedDescription}
+                    size={18}
+                    align={compact ? "right" : "left"}
+                    testID="trend-chart-info"
+                  />
+                ) : null}
+              </View>
               <Text style={styles.trendSubtitle}>Historical measurements</Text>
             </View>
           </View>
@@ -527,17 +566,23 @@ export default function Dashboard() {
               <Text style={styles.wearableSectionTitle}>Wearables</Text>
               <View style={styles.wearableMetricsRow}>
                 <WearableMetric
-                  metric={isLoading || loadError ? null : dailyMetrics.rhr}
-                  label ="Resting HR"
-                  unit  ="bpm"
-                  symbol="♥"
+                  metric      ={isLoading || loadError ? null : dailyMetrics.rhr}
+                  label       ="Resting HR"
+                  unit        ="bpm"
+                  symbol      ="♥"
+                  description ={dailyMetrics.rhr?.description ?? getBiomarkerDescription("RHR")}
+                  tipAlign    ={isMobile ? "right" : "left"}
+                  tipPlacement={isMobile ? "below" : "above"}
                 />
                 <View style={styles.wearableVerticalDivider} />
                 <WearableMetric
-                  metric={isLoading || loadError ? null : dailyMetrics.hrv}
-                  label ="HRV"
-                  unit  ="ms"
-                  symbol="⌁"
+                  metric      ={isLoading || loadError ? null : dailyMetrics.hrv}
+                  label       ="HRV"
+                  unit        ="ms"
+                  symbol      ="⌁"
+                  description ={dailyMetrics.hrv?.description ?? getBiomarkerDescription("HRV")}
+                  tipAlign    ={isMobile ? "right" : "left"}
+                  tipPlacement={isMobile ? "below" : "above"}
                 />
               </View>
             </View>
@@ -611,8 +656,9 @@ const styles = StyleSheet.create({
   mobileWearableSection: { flex: 1, minWidth: 0, marginTop: 0, paddingHorizontal: 4, gap: 8 },
   wearableSectionTitle: { fontFamily: fonts.bold, fontSize: 12, color: colors.gray3 },
   wearableMetricsRow: { flexDirection: "row", alignItems: "stretch", gap: 10 },
-  wearableMetric: { flex: 1, minWidth: 0, gap: 4 },
-  wearableIconRow: { flexDirection: "row", alignItems: "center", gap: 5 },
+  wearableMetric: { position: "relative", zIndex: 1, flex: 1, minWidth: 0, gap: 4 },
+  wearableMetricTipOpen: { zIndex: 100, elevation: 10 },
+  wearableIconRow: { position: "relative", zIndex: 20, flexDirection: "row", alignItems: "center", gap: 5 },
   wearableIcon: { fontSize: 15, color: colors.error },
   wearableMetricLabel: { fontFamily: fonts.regular, fontSize: 12, color: colors.gray3 },
   wearableValueRow: { flexDirection: "row", alignItems: "baseline", gap: 4 },
@@ -638,10 +684,11 @@ const styles = StyleSheet.create({
   compactTrendSection: { paddingRight: 0 },
   trendOuterContainer: { width: "100%", padding: 0, borderWidth: 0, backgroundColor: "transparent" },
   trendInnerContainer: { width: "100%", minHeight: 214, paddingHorizontal: 18, paddingVertical: 16, borderRadius: 17, borderWidth: 1, borderColor: "#E7E7E7", backgroundColor: colors.background, gap: 12 },
-  trendHeader: { flexDirection: "row", alignItems: "flex-start", justifyContent: "flex-start" },
-  trendHeadingGroup: { alignItems: "flex-start", gap: 3, maxWidth: "100%" },
+  trendHeader: { position: "relative", zIndex: 20, flexDirection: "row", alignItems: "flex-start", justifyContent: "flex-start" },
+  trendHeadingGroup: { position: "relative", zIndex: 20, alignItems: "flex-start", gap: 3, maxWidth: "100%" },
+  trendTitleRow: { position: "relative", zIndex: 20, flexDirection: "row", alignItems: "center", gap: 8, maxWidth: "100%" },
   trendSubtitle: { fontFamily: fonts.regular, fontSize: 11, color: colors.gray3 },
-  trendPicker: { maxWidth: 320, flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 1 },
+  trendPicker: { flexShrink: 1, maxWidth: 320, flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 1 },
   trendPickerText: { flexShrink: 1, fontFamily: fonts.bold, fontSize: 15, color: colors.black1 },
   chartContentRow: { flexDirection: "row", alignItems: "stretch", gap: 10 },
   chartAxisLabels: { width: 34, height: 126, justifyContent: "space-between", alignItems: "flex-end", paddingVertical: 2 },
