@@ -6,7 +6,7 @@ import { View, Text, Pressable, useWindowDimensions, StyleSheet } from 'react-na
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Rect, Text as SvgText, Polyline, Line, Circle, Path } from 'react-native-svg';
 import { colors } from '@/theme/color';
-import { Container, SectionHeader, Logo, Button, WaitlistForm, StatusPill, useHeadingSize } from '@/components/LandingUi';
+import { Container, SectionHeader, Logo, Button, WaitlistForm, StatusPill, useHeadingSize } from '@/components/landing/LandingUi';
 
 export type SectionKey = 'how' | 'features' | 'privacy' | 'who' | 'join';
 
@@ -148,18 +148,19 @@ export function Hero({ joined, onJoin }: { joined: boolean; onJoin: (email: stri
               See where your health is heading.
             </Text>
             <Text style={{ fontSize: 19, lineHeight: 30, color: colors.onDark, maxWidth: 520 }}>
-              Me² brings your lab results, wearable data and daily check-ins into one living model of you. It learns
-              what&apos;s normal for your body, forecasts your next numbers, and explains what they mean in plain English.
+              Me² analyzes your lifestyle, lab results, and medical history to create a digital model of you. It learns
+              what&apos;s normal for your body, forecasts your future health metrics, and explains what they mean in simple terms.
             </Text>
             <WaitlistForm
               joined={joined}
               onJoin={onJoin}
-              successText="You're on the list. We'll email you when early access opens."
+              successText="You're on the list! We'll email you when the app is ready for deployment."
               successColor="#9FE3C3"
             />
-            <Text style={{ fontSize: 14, color: colors.onDark }}>
+            {/* TODO: uncomment once wearable device integration is complete */}
+            {/* <Text style={{ fontSize: 14, color: colors.onDark }}>
               Syncs with Garmin, Apple Health, Whoop and more. No wearable? Log readings by hand.
-            </Text>
+            </Text> */}
           </View>
           <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 460, minWidth: 0, gap: 18 }}>
             <ForecastCard />
@@ -172,53 +173,25 @@ export function Hero({ joined, onJoin }: { joined: boolean; onJoin: (email: stri
 }
 
 /* ------------------------------------------------------------------ */
-/* TRACKS STRIP                                                        */
-/* ------------------------------------------------------------------ */
-
-const TRACKED = [
-  'Resting heart rate',
-  'Heart rate variability',
-  'Blood pressure',
-  'Blood oxygen',
-  'Sleep',
-  'HbA1c',
-  'Cholesterol',
-  'Kidney function',
-];
-
-export function TracksStrip() {
-  return (
-    <Container style={styles.strip}>
-      <Text style={{ color: colors.textMuted, fontWeight: '600', fontSize: 15 }}>Tracks what matters:</Text>
-      {TRACKED.map((t) => (
-        <Text key={t} style={{ color: colors.textMid, fontWeight: '500', fontSize: 15 }}>
-          {t}
-        </Text>
-      ))}
-    </Container>
-  );
-}
-
-/* ------------------------------------------------------------------ */
 /* HOW IT WORKS                                                        */
 /* ------------------------------------------------------------------ */
 
 const STEPS = [
   {
     title: 'Bring your data',
-    body: 'Sync a wearable, upload past lab reports, or type readings in yourself.',
+    body: 'Upload past lab reports or log your readings yourself.',
   },
   {
     title: 'We tidy it up',
-    body: 'Every reading is checked for impossible values, mixed-up units and sensor glitches before it touches your model.',
+    body: 'Every reading is checked for invalid values and other errors before it reaches your model.',
   },
   {
     title: 'Your twin learns from you',
-    body: 'Each new number is compared with your own history and with doctor-approved ranges, so real changes stand out from everyday noise.',
+    body: 'Each new number is compared with your own history and with doctor-approved ranges, so real changes stand out.',
   },
   {
     title: "You see what's next",
-    body: 'Get a likely range for your next result and your risk estimates, with a plain-language explanation of each one.',
+    body: 'Get a likely range for your next result and your risk estimates, with a easy to understand explanation of each one.',
   },
 ];
 
@@ -258,7 +231,7 @@ export function Assistant() {
             <Text style={[styles.h2, { marginTop: 0, fontSize: size, lineHeight: size * 1.1 }]}>
               Ask what your numbers mean. Get a straight answer.
             </Text>
-            <Text style={styles.body}>The built-in assistant helps answer any questions you may have about the app.</Text>
+            <Text style={styles.body}>The built-in assistant helps answer any questions you may have about your health or the app.</Text>
             <Text style={styles.body}>
               It will never diagnose you or tell you to take a medication. When something needs a professional, it says so.
             </Text>
@@ -292,10 +265,10 @@ export function Assistant() {
 /* ------------------------------------------------------------------ */
 
 const PRIVACY = [
-  { title: 'Kept apart', body: 'Your name and contact details are stored separately from your health readings.' },
-  { title: 'Locked down', body: "Encrypted when it's sent and when it's stored, with two-step login by email or text." },
-  { title: 'You choose who sees it', body: 'Only you, plus any doctor or caretaker you invite. Everyone else is shut out.' },
-  { title: 'Secure login', body: 'We use Auth0 to ensure a secure login process so only you can access your account.' },
+  { title: 'Separate storage',       body: 'Your name and contact details are stored separately from your health readings.' },
+  { title: 'Locked down',            body: "Encrypted when it's sent and when it's stored." },
+  { title: 'You choose who sees it', body: 'Only you, plus any doctor or clinician you approve.' },
+  { title: 'Secure login',           body: 'We use Auth0 to ensure a secure login process so only you can access your account.' },
 ];
 
 export function Privacy() {
@@ -306,7 +279,7 @@ export function Privacy() {
           dark
           eyebrow="Privacy and security"
           title="Your health data stays yours."
-          body="Health information is about as personal as it gets. Me² is built with HIPAA requirements in mind from the first line of code."
+          body="Health information is about as personal as it gets. Me² is built with HIPAA requirements in mind to ensure your privacy."
         />
         <View style={styles.row}>
           {PRIVACY.map((p) => (
@@ -328,7 +301,7 @@ export function Privacy() {
 const AUDIENCES = [
   {
     title: 'You',
-    body: 'Any adult who wants to stay ahead of their health, with or without a wearable. Every age, size, background and health history is welcome.',
+    body: 'Any adult who wants to stay ahead of their health, with or without a wearable. Everyone age 18+, regardless of size, background, or health history, is welcome.',
   },
   {
     title: 'Your doctor',

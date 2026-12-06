@@ -11,26 +11,22 @@ import { colors } from '@/theme/color';
 import {
   Nav,
   Hero,
-  TracksStrip,
   HowItWorks,
   Assistant,
   Privacy,
   WhoItsFor,
   FinalCta,
-  Footer,
   SectionKey,
-  FooterLink,
 } from '@/components/landing/sections'
-import FeaturesSection from '@/components/FeaturesSection';
+import FeaturesSection from '@/components/landing/FeaturesSection';
 
 type Props = {
   onLogin?: () => void;
-  onFooterLink?: (link: FooterLink) => void;
   /** Save the email somewhere real (Supabase table, Mailchimp, etc). */
   onWaitlistSignup?: (email: string) => Promise<void> | void;
 };
 
-export default function LandingPage({ onLogin, onFooterLink, onWaitlistSignup }: Props) {
+export default function LandingPage({ onLogin, onWaitlistSignup }: Props) {
   const scrollRef = useRef<ScrollView>(null);
   const [offsets, setOffsets] = useState<Partial<Record<SectionKey, number>>>({});
   const [navHeight, setNavHeight] = useState(0);
@@ -65,7 +61,6 @@ export default function LandingPage({ onLogin, onFooterLink, onWaitlistSignup }:
         </View>
 
         <Hero joined={joined} onJoin={handleJoin} />
-        <TracksStrip />
 
         <View onLayout={track('how')}>
           <HowItWorks />
@@ -82,7 +77,6 @@ export default function LandingPage({ onLogin, onFooterLink, onWaitlistSignup }:
         </View>
 
         <FinalCta joined={joined} onJoin={handleJoin} />
-        <Footer onLink={onFooterLink} />
       </ScrollView>
     </SafeAreaView>
   );
