@@ -20,6 +20,8 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { useAuth0 } from "react-native-auth0";
+import TrendBanner from "@/components/TrendBanner";
+import { BIOMARKER_NAMES } from "@/lib/forecast";
 
 const NORMAL_RANGES: Record<string, { low: number; high: number }> = {
   hba1c: { low: 4.0, high: 5.6 },
@@ -111,6 +113,7 @@ export default function Forecasting() {
   const hasLab = forecasts.some((f) => f.labMeasuredAt !== null);
   const handleUploadLab = () => console.log("Upload lab results");
   const ready = hasGenerated && risk && forecasts.length > 0 && selectedId;
+  const selectedForecast = forecasts.find((f) => f.id === selectedId);
 
   return (
     <View style={styles.container}>
@@ -164,6 +167,14 @@ export default function Forecasting() {
                   selectedId={selectedId!}
                   onSelect={setSelectedId}
                 />
+                {selectedForecast && (
+                  <View style={{ marginVertical: 12 }}>
+                    <TrendBanner
+                      biomarkerLabel={BIOMARKER_NAMES[selectedForecast.biomarker].full}
+                      change={selectedForecast.change}
+                    />
+                  </View>
+                )}
                 <ForecastTrendCard
                   forecasts={forecasts}
                   selectedId={selectedId!}
