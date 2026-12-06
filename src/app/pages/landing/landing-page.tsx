@@ -11,30 +11,27 @@ import { colors } from '@/theme/color';
 import {
   Nav,
   Hero,
-  TracksStrip,
   HowItWorks,
   Assistant,
   Privacy,
   WhoItsFor,
   FinalCta,
-  Footer,
   SectionKey,
-  FooterLink,
 } from '@/components/landing/sections'
-import FeaturesSection from '@/components/FeaturesSection';
+import FeaturesSection from '@/components/landing/FeaturesSection';
 
 type Props = {
   onLogin?: () => void;
-  onFooterLink?: (link: FooterLink) => void;
   /** Save the email somewhere real (Supabase table, Mailchimp, etc). */
   onWaitlistSignup?: (email: string) => Promise<void> | void;
 };
 
-export default function LandingPage({ onLogin, onFooterLink, onWaitlistSignup }: Props) {
+export default function LandingPage({ onLogin, onWaitlistSignup }: Props) {
   const scrollRef = useRef<ScrollView>(null);
   const [offsets, setOffsets] = useState<Partial<Record<SectionKey, number>>>({});
   const [navHeight, setNavHeight] = useState(0);
   const [joined, setJoined] = useState(false);
+  const [joinError, setJoinError] = useState<string | null>(null);
 
   const track = (key: SectionKey) => (e: LayoutChangeEvent) => {
     setOffsets((current) => ({
@@ -52,8 +49,14 @@ export default function LandingPage({ onLogin, onFooterLink, onWaitlistSignup }:
   const handleJoin = async (email: string) => {
     const trimmed = email.trim();
     if (!/^\S+@\S+\.\S+$/.test(trimmed)) return; // ignore obviously bad emails
-    await onWaitlistSignup?.(trimmed);
-    setJoined(true);
+    setJoinError(null);
+    try {
+      await onWaitlistSignup?.(trimmed);
+      setJoined(true);
+    } catch (error) {
+      console.error('Waitlist signup failed:', error);
+      setJoinError("We couldn't save your email. Please try again later.");
+    }
   };
 
   return (
@@ -64,8 +67,7 @@ export default function LandingPage({ onLogin, onFooterLink, onWaitlistSignup }:
           <Nav onNavigate={scrollTo} onLogin={onLogin} />
         </View>
 
-        <Hero joined={joined} onJoin={handleJoin} />
-        <TracksStrip />
+        <Hero joined={joined} onJoin={handleJoin} joinError={joinError} />
 
         <View onLayout={track('how')}>
           <HowItWorks />
@@ -81,8 +83,7 @@ export default function LandingPage({ onLogin, onFooterLink, onWaitlistSignup }:
           <WhoItsFor />
         </View>
 
-        <FinalCta joined={joined} onJoin={handleJoin} />
-        <Footer onLink={onFooterLink} />
+        <FinalCta joined={joined} onJoin={handleJoin} joinError={joinError} />
       </ScrollView>
     </SafeAreaView>
   );
