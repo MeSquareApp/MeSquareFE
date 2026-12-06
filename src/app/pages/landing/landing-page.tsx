@@ -31,6 +31,7 @@ export default function LandingPage({ onLogin, onWaitlistSignup }: Props) {
   const [offsets, setOffsets] = useState<Partial<Record<SectionKey, number>>>({});
   const [navHeight, setNavHeight] = useState(0);
   const [joined, setJoined] = useState(false);
+  const [joinError, setJoinError] = useState<string | null>(null);
 
   const track = (key: SectionKey) => (e: LayoutChangeEvent) => {
     setOffsets((current) => ({
@@ -48,8 +49,14 @@ export default function LandingPage({ onLogin, onWaitlistSignup }: Props) {
   const handleJoin = async (email: string) => {
     const trimmed = email.trim();
     if (!/^\S+@\S+\.\S+$/.test(trimmed)) return; // ignore obviously bad emails
-    await onWaitlistSignup?.(trimmed);
-    setJoined(true);
+    setJoinError(null);
+    try {
+      await onWaitlistSignup?.(trimmed);
+      setJoined(true);
+    } catch (error) {
+      console.error('Waitlist signup failed:', error);
+      setJoinError("We couldn't save your email. Please try again later.");
+    }
   };
 
   return (
@@ -60,7 +67,7 @@ export default function LandingPage({ onLogin, onWaitlistSignup }: Props) {
           <Nav onNavigate={scrollTo} onLogin={onLogin} />
         </View>
 
-        <Hero joined={joined} onJoin={handleJoin} />
+        <Hero joined={joined} onJoin={handleJoin} joinError={joinError} />
 
         <View onLayout={track('how')}>
           <HowItWorks />
@@ -76,7 +83,7 @@ export default function LandingPage({ onLogin, onWaitlistSignup }: Props) {
           <WhoItsFor />
         </View>
 
-        <FinalCta joined={joined} onJoin={handleJoin} />
+        <FinalCta joined={joined} onJoin={handleJoin} joinError={joinError} />
       </ScrollView>
     </SafeAreaView>
   );

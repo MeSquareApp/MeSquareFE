@@ -131,7 +131,15 @@ function RiskCard() {
   );
 }
 
-export function Hero({ joined, onJoin }: { joined: boolean; onJoin: (email: string) => void }) {
+export function Hero({
+  joined,
+  onJoin,
+  joinError,
+}: {
+  joined: boolean;
+  onJoin: (email: string) => void;
+  joinError?: string | null;
+}) {
   const h1 = useHeadingSize(64, 52, 40);
   return (
     <LinearGradient colors={[colors.heroTop, colors.heroBottom]} start={{ x: 0.2, y: 0 }} end={{ x: 0.8, y: 1 }}>
@@ -154,6 +162,7 @@ export function Hero({ joined, onJoin }: { joined: boolean; onJoin: (email: stri
             <WaitlistForm
               joined={joined}
               onJoin={onJoin}
+              errorText={joinError}
               successText="You're on the list! We'll email you when the app is ready for deployment."
               successColor="#9FE3C3"
             />
@@ -331,7 +340,15 @@ export function WhoItsFor() {
 /* FINAL CTA                                                           */
 /* ------------------------------------------------------------------ */
 
-export function FinalCta({ joined, onJoin }: { joined: boolean; onJoin: (email: string) => void }) {
+export function FinalCta({
+  joined,
+  onJoin,
+  joinError,
+}: {
+  joined: boolean;
+  onJoin: (email: string) => void;
+  joinError?: string | null;
+}) {
   const size = useHeadingSize(48, 40, 32);
   return (
     <Container style={{ paddingBottom: 72 }}>
@@ -346,6 +363,7 @@ export function FinalCta({ joined, onJoin }: { joined: boolean; onJoin: (email: 
           center
           joined={joined}
           onJoin={onJoin}
+          errorText={joinError}
           buttonVariant="dark"
           successText="You're on the list. Thanks for joining."
           successColor={colors.white}

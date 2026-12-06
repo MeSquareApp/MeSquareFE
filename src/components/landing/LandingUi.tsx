@@ -78,6 +78,7 @@ export function Button({ label, onPress, variant = 'primary', height = 46 }: But
 export function WaitlistForm({
   joined,
   onJoin,
+  errorText,
   buttonVariant = 'primary',
   successText,
   successColor = colors.green,
@@ -85,6 +86,7 @@ export function WaitlistForm({
 }: {
   joined: boolean;
   onJoin: (email: string) => void;
+  errorText?: string | null;
   buttonVariant?: 'primary' | 'dark';
   successText: string;
   successColor?: string;
@@ -110,6 +112,11 @@ export function WaitlistForm({
       {joined ? (
         <Text style={{ color: successColor, fontWeight: '600', fontSize: 15, textAlign: center ? 'center' : 'left' }}>
           {successText}
+        </Text>
+      ) : null}
+      {errorText ? (
+        <Text style={{ color: colors.error, fontWeight: '600', fontSize: 15, textAlign: center ? 'center' : 'left' }}>
+          {errorText}
         </Text>
       ) : null}
     </View>
