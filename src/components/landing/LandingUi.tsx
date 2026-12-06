@@ -2,8 +2,7 @@
 // Small building blocks shared by the landing page sections.
 
 import React, { useState } from 'react';
-import { View, Text, TextInput, Pressable, useWindowDimensions, StyleSheet } from 'react-native';
-import Svg, { Circle, Path } from 'react-native-svg';
+import { View, Text, TextInput, Pressable, useWindowDimensions, StyleSheet, Image } from 'react-native';
 import { colors } from '@/theme/color';
 
 /** Heading size that scales with screen width (stands in for CSS clamp). */
@@ -41,21 +40,12 @@ export function SectionHeader({
 
 export function Logo({ size = 36 }: { size?: number }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-      <Svg width={size} height={size} viewBox="0 0 40 40" fill="none">
-        <Circle cx={15} cy={12} r={6} stroke={colors.text} strokeWidth={2.6} />
-        <Path d="M4 34c0-7 5-12 11-12s11 5 11 12" stroke={colors.text} strokeWidth={2.6} strokeLinecap="round" />
-        <Path
-          d="M24 6c6 1 10 6 10 12s-3 10-6 12"
-          stroke={colors.primary}
-          strokeLinecap="round"
-          strokeDasharray="1 4.2"
-        />
-      </Svg>
-      <Text style={{ fontSize: 22, fontWeight: '800', color: colors.text, letterSpacing: -0.4 }}>
-        Me<Text style={{ fontSize: 13, color: colors.primary, lineHeight: 13 }}>2</Text>
-      </Text>
-    </View>
+    <Image
+      source={require('../../../assets/images/MeSquaredLogoFull-cropped.svg')}
+      style={{ width: size * (974.16 / 449.28), height: size }}
+      resizeMode="contain"
+      accessibilityLabel="Me²"
+    />
   );
 }
 
@@ -88,6 +78,7 @@ export function Button({ label, onPress, variant = 'primary', height = 46 }: But
 export function WaitlistForm({
   joined,
   onJoin,
+  errorText,
   buttonVariant = 'primary',
   successText,
   successColor = colors.green,
@@ -95,6 +86,7 @@ export function WaitlistForm({
 }: {
   joined: boolean;
   onJoin: (email: string) => void;
+  errorText?: string | null;
   buttonVariant?: 'primary' | 'dark';
   successText: string;
   successColor?: string;
@@ -120,6 +112,11 @@ export function WaitlistForm({
       {joined ? (
         <Text style={{ color: successColor, fontWeight: '600', fontSize: 15, textAlign: center ? 'center' : 'left' }}>
           {successText}
+        </Text>
+      ) : null}
+      {errorText ? (
+        <Text style={{ color: colors.error, fontWeight: '600', fontSize: 15, textAlign: center ? 'center' : 'left' }}>
+          {errorText}
         </Text>
       ) : null}
     </View>

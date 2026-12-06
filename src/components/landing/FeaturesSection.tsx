@@ -115,8 +115,8 @@ function RiskTile({ wide }: { wide: boolean }) {
   return (
     <View style={[styles.tile2, { flexGrow: 2, flexBasis: wide ? 380 : '100%' }]}>
       <TileHeader
-        title="Risk you can actually read"
-        body="10 and 30 year heart risk from the AHA's PREVENT equations, plus diabetes and menopause stage estimates."
+        title="See your cardiovascular risk"
+        body="10 and 30 year heart risk from the AHA's PREVENT calculator."
       />
       <View style={{ gap: 18 }}>
         {RISKS.map((r) => (
@@ -148,7 +148,7 @@ function ForecastTile({ wide }: { wide: boolean }) {
     <View style={[styles.tile2, { flexGrow: 3, flexBasis: wide ? 560 : '100%' }]}>
       <TileHeader
         title="Forecasts for your lab markers"
-        body="Each marker shows where your next result will likely land, so you can spot a slow drift months early."
+        body="Each marker shows where your next result will likely land, so you can see where your health is heading."
       />
       <View style={styles.wrapRow}>
         {MARKERS.map((m) => (
@@ -175,8 +175,8 @@ function WhatIfTile({ wide }: { wide: boolean }) {
     >
       <TileHeader
         light
-        title={'Try "what if" first'}
-        body="Run a change on your twin and see how your numbers might respond. Then talk it through with your doctor."
+        title={'FUTURE FEATURE: What if?'}
+        body="In the future, you'll be able to run a change on your twin and see how your numbers might respond. Then talk it through with your doctor."
       />
       <Svg viewBox="0 0 320 130" width="100%" height={130}>
         <Line x1={10} y1={118} x2={310} y2={118} stroke="rgba(255,255,255,0.25)" />
