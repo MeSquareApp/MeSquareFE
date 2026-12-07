@@ -9,6 +9,7 @@ import { fonts, fontsize } from "@/theme/typography";
 import { LinearGradient } from "expo-linear-gradient";
 import { Stack, useRouter } from "expo-router";
 import {
+  AlertCircle,
   ArrowRight,
   Calendar,
   CheckCircle2,
@@ -116,11 +117,6 @@ export default function SignUp() {
         ? "Calibrate your personal health twin."
         : "Build your living cardiovascular twin.";
 
-  const finalStepLabel =
-    role === "physician"
-      ? "Open clinician dashboard"
-      : "Complete health baseline";
-
   async function handleSignOut(): Promise<void> {
     try {
       await clearSession();
@@ -183,12 +179,19 @@ export default function SignUp() {
         type: "success",
         message:
           role === "patient"
-            ? "Account created. Taking you to the patient intake form..."
-            : "Account created. Taking you to your dashboard...",
+            ? "Account created successfully. Taking you to the patient intake form..."
+            : "Account created successfully. Taking you to your dashboard...",
       });
       router.replace(nextRoute);
     } catch (error) {
       if (error instanceof ApiError && error.status === 409) {
+        setNotification({
+          type: "success",
+          message:
+            role === "patient"
+              ? "Account already exists. Taking you to the patient intake form..."
+              : "Account already exists. Taking you to your dashboard...",
+        });
         router.replace(nextRoute);
         return;
       }
@@ -288,12 +291,6 @@ export default function SignUp() {
                       <Text style={styles.stepTextActive}>
                         Create your Me² account
                       </Text>
-                    </View>
-                    <View style={styles.stepRow}>
-                      <View style={styles.stepIcon}>
-                        <Text style={styles.stepNumber}>3</Text>
-                      </View>
-                      <Text style={styles.stepText}>{finalStepLabel}</Text>
                     </View>
                   </View>
                 </View>
@@ -633,16 +630,23 @@ export default function SignUp() {
                         : styles.errorNotification,
                     ]}
                   >
-                    <Text
-                      style={[
-                        styles.notificationText,
-                        notification.type === "success"
-                          ? styles.successText
-                          : styles.errorText,
-                      ]}
-                    >
-                      {notification.message}
-                    </Text>
+                    <View style={styles.notificationRow}>
+                      {notification.type === "success" ? (
+                        <CheckCircle2 size={18} color={colors.green} />
+                      ) : (
+                        <AlertCircle size={18} color={colors.error} />
+                      )}
+                      <Text
+                        style={[
+                          styles.notificationText,
+                          notification.type === "success"
+                            ? styles.successText
+                            : styles.errorText,
+                        ]}
+                      >
+                        {notification.message}
+                      </Text>
+                    </View>
                   </View>
                 ) : null}
 
@@ -838,11 +842,6 @@ const styles = StyleSheet.create({
   stepIconActive: {
     backgroundColor: colors.white,
   },
-  stepNumber: {
-    fontFamily: fonts.bold,
-    fontSize: fontsize.xs,
-    color: colors.onDark,
-  },
   stepNumberActive: {
     fontFamily: fonts.bold,
     fontSize: fontsize.xs,
@@ -857,11 +856,6 @@ const styles = StyleSheet.create({
     fontFamily: fonts.bold,
     fontSize: fontsize.sm,
     color: colors.white,
-  },
-  stepText: {
-    fontFamily: fonts.regular,
-    fontSize: fontsize.sm,
-    color: colors.onDark,
   },
   heroHighlights: {
     marginTop: 28,
@@ -1197,8 +1191,14 @@ const styles = StyleSheet.create({
     backgroundColor: colors.error + "14",
     borderColor: colors.error,
   },
+  notificationRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
   notificationText: {
-    fontFamily: fonts.regular,
+    flex: 1,
+    fontFamily: fonts.bold,
     fontSize: fontsize.sm,
     lineHeight: 20,
   },
