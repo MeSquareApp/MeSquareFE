@@ -6,7 +6,14 @@ import ForecastUploadCard from "@/components/ForecastUploadCard";
 import Header from "@/components/Header";
 import Navbar from "@/components/Navbar";
 import type { Biomarker, Forecast, LabPrompt, RiskOut } from "@/lib/forecast";
-import { API_AUDIENCE, generateTwin, type TwinState } from "@/services/api";
+import { getBiomarkerHistory } from "@/lib/forecastHistory";
+import {
+  API_AUDIENCE,
+  generateTwin,
+  getBiomarkers,
+  type Biomarker as ApiBiomarker,
+  type TwinState,
+} from "@/services/api";
 import { colors } from "@/theme/color";
 import { fonts, fontsize } from "@/theme/typography";
 import { useState } from "react";
@@ -33,7 +40,7 @@ const NORMAL_RANGES: Record<string, { low: number; high: number }> = {
 
 const r3 = (n: number) => Math.round(n * 1000) / 1000;
 
-function mapForecasts(state: TwinState): Forecast[] {
+function mapForecasts(state: TwinState, measurements: readonly ApiBiomarker[]): Forecast[] {
   return state.predictions.map((p) => ({
     id: p.biomarker,
     biomarker: p.biomarker as Biomarker,
@@ -53,7 +60,7 @@ function mapForecasts(state: TwinState): Forecast[] {
           previousMeasuredAt: p.change.previous_measured_at,
         }
       : undefined,
-    history: [],
+    history: getBiomarkerHistory(measurements, p.biomarker as Biomarker),
   }));
 }
 
@@ -87,14 +94,35 @@ export default function Forecasting() {
   const [generating, setGenerating] = useState(false);
   const [hasGenerated, setHasGenerated] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [historyStatus, setHistoryStatus] = useState<"idle" | "loading" | "ready" | "error">("idle");
 
   const handleGenerate = async () => {
     setGenerating(true);
     setError(null);
+    setHistoryStatus("loading");
     try {
       const credentials = await getApiCredentials(API_AUDIENCE);
-      const { state } = await generateTwin(credentials.accessToken);
-      const fc = mapForecasts(state);
+      const [twinResult, biomarkerResult] = await Promise.allSettled([
+        generateTwin(credentials.accessToken),
+        getBiomarkers(credentials.accessToken),
+      ]);
+
+      if (biomarkerResult.status === "fulfilled") {
+        setHistoryStatus("ready");
+      } else {
+        console.error("Failed to load past biomarker measurements:", biomarkerResult.reason);
+        setHistoryStatus("error");
+      }
+
+      if (twinResult.status === "rejected") {
+        throw twinResult.reason;
+      }
+
+      const { state } = twinResult.value;
+      const fc = mapForecasts(
+        state,
+        biomarkerResult.status === "fulfilled" ? biomarkerResult.value : [],
+      );
       setForecasts(fc);
       setRisk(roundRisk(state.risk));
       setLabPrompt({
@@ -180,6 +208,7 @@ export default function Forecasting() {
                   selectedId={selectedId!}
                   onSelect={setSelectedId}
                   onUploadLab={handleUploadLab}
+                  historyStatus={historyStatus}
                 />
                 <ForecastUploadCard
                   labPrompt={labPrompt!}

@@ -106,6 +106,7 @@ describe("ForecastTrendCard", () => {
         selectedId="non_hdl"
         onSelect={jest.fn()}
         onUploadLab={jest.fn()}
+        historyStatus="idle"
       />,
     );
 
@@ -125,6 +126,7 @@ describe("ForecastTrendCard", () => {
         selectedId="egfr"
         onSelect={jest.fn()}
         onUploadLab={jest.fn()}
+        historyStatus="idle"
       />,
     );
 
@@ -143,6 +145,7 @@ describe("ForecastTrendCard", () => {
         selectedId="hdl"
         onSelect={jest.fn()}
         onUploadLab={jest.fn()}
+        historyStatus="idle"
       />,
     );
 
