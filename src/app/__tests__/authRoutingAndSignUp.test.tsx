@@ -33,9 +33,11 @@ jest.mock("react-native-auth0", () => ({
   useAuth0: () => mockAuth0State,
 }));
 
+let mockStackContent: React.ReactNode = null;
+
 jest.mock("expo-router", () => {
   function MockStack({ children }: { children?: React.ReactNode }) {
-    return children ?? null;
+    return mockStackContent ?? children ?? null;
   }
   MockStack.Screen = function MockStackScreen() {
     return null;
@@ -93,6 +95,7 @@ jest.mock("lucide-react-native", () => {
 beforeEach(() => {
   jest.clearAllMocks();
   mockPathname = "/user/dashboard";
+  mockStackContent = null;
   mockAuth0State = {
     user: { sub: "auth0|new-user", email: "new@example.com" },
     isLoading: false,
@@ -210,6 +213,41 @@ describe("UserLayout account gate", () => {
     const { findByText, queryByLabelText } = render(<UserLayout />);
     expect(await findByText("Could not verify your account")).toBeTruthy();
     expect(queryByLabelText("Open Twinny AI health assistant")).toBeNull();
+  });
+
+  it("lets SignUp route a newly created patient to /user/initial-data-form without redirecting to dashboard", async () => {
+    mockPathname = "/user/signUp";
+    mockStackContent = <SignUp />;
+    mockGetCurrentUser.mockRejectedValue(
+      new ApiError("No MeSquared account is linked to this Auth0 identity.", 404),
+    );
+    mockCreateUserAccount.mockResolvedValue({
+      id: "u4",
+      email: "new@example.com",
+      first_name: "Ada",
+      last_name: "Lovelace",
+      role: "patient",
+      created_at: "2026-12-06T00:00:00Z",
+    });
+
+    const { findByLabelText, getByLabelText } = render(<UserLayout />);
+
+    await findByLabelText("First Name");
+    expect(mockGetCurrentUser).toHaveBeenCalledTimes(1);
+
+    fireEvent.changeText(getByLabelText("First Name"), "Ada");
+    fireEvent.changeText(getByLabelText("Last Name"), "Lovelace");
+    fireEvent.press(getByLabelText("Patient"));
+    fireEvent.press(getByLabelText("Female"));
+    fireEvent.press(getByLabelText("Date of Birth"));
+    fireEvent.press(getByLabelText("Mock Pick DOB"));
+    fireEvent.press(getByLabelText("Create Account"));
+
+    await waitFor(() => {
+      expect(mockReplace).toHaveBeenCalledWith("/user/initial-data-form");
+    });
+    expect(mockReplace).not.toHaveBeenCalledWith("/user/dashboard");
+    expect(mockGetCurrentUser).toHaveBeenCalledTimes(1);
   });
 });
 
