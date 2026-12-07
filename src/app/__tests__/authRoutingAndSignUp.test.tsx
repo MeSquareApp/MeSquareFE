@@ -67,7 +67,23 @@ jest.mock("../../../lib/supabase", () => ({
   supabase: { from: jest.fn() },
 }));
 jest.mock("@/components/Chatbot", () => () => null);
-jest.mock("react-native-ui-datepicker", () => () => null);
+jest.mock("react-native-ui-datepicker", () => {
+  const { Pressable, Text } = jest.requireActual("react-native");
+  return function MockDatePicker({
+    onChange,
+  }: {
+    onChange: (arg: { date: string }) => void;
+  }) {
+    return (
+      <Pressable
+        accessibilityLabel="Mock Pick DOB"
+        onPress={() => onChange({ date: "1990-01-01T12:00:00Z" })}
+      >
+        <Text>Pick DOB</Text>
+      </Pressable>
+    );
+  };
+});
 
 jest.mock("lucide-react-native", () => {
   const MockIcon = () => null;
@@ -237,6 +253,61 @@ describe("SignUp screen", () => {
 
     await waitFor(() => {
       expect(mockReplace).toHaveBeenCalledWith("/user/dashboard");
+    });
+  });
+
+  it("creates a patient account for an email-only Auth0 user and routes to /user/initial-data-form", async () => {
+    mockCreateUserAccount.mockResolvedValue({
+      id: "u3",
+      email: "new@example.com",
+      first_name: "Ada",
+      last_name: "Lovelace",
+      role: "patient",
+      created_at: "2026-12-06T00:00:00Z",
+    });
+
+    const { getByLabelText } = render(<SignUp />);
+
+    fireEvent.changeText(getByLabelText("First Name"), "Ada");
+    fireEvent.changeText(getByLabelText("Last Name"), "Lovelace");
+    fireEvent.press(getByLabelText("Patient"));
+    fireEvent.press(getByLabelText("Female"));
+    fireEvent.press(getByLabelText("Date of Birth"));
+    fireEvent.press(getByLabelText("Mock Pick DOB"));
+    fireEvent.press(getByLabelText("Create Account"));
+
+    await waitFor(() => {
+      expect(mockCreateUserAccount).toHaveBeenCalledWith("token-123", {
+        first_name: "Ada",
+        last_name: "Lovelace",
+        role: "patient",
+        dob: "1990-01-01",
+        sex: "Female",
+      });
+    });
+
+    await waitFor(() => {
+      expect(mockReplace).toHaveBeenCalledWith("/user/initial-data-form");
+    });
+  });
+
+  it("routes a patient to /user/initial-data-form when createUserAccount returns 409", async () => {
+    mockCreateUserAccount.mockRejectedValue(
+      new ApiError("This Auth0 identity is already linked to a MeSquared account.", 409),
+    );
+
+    const { getByLabelText } = render(<SignUp />);
+
+    fireEvent.changeText(getByLabelText("First Name"), "Ada");
+    fireEvent.changeText(getByLabelText("Last Name"), "Lovelace");
+    fireEvent.press(getByLabelText("Patient"));
+    fireEvent.press(getByLabelText("Female"));
+    fireEvent.press(getByLabelText("Date of Birth"));
+    fireEvent.press(getByLabelText("Mock Pick DOB"));
+    fireEvent.press(getByLabelText("Create Account"));
+
+    await waitFor(() => {
+      expect(mockReplace).toHaveBeenCalledWith("/user/initial-data-form");
     });
   });
 });
