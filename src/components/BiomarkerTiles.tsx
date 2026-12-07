@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { LayoutChangeEvent, Pressable, StyleSheet, Text, View } from "react-native";
 import Svg, { Circle, Line, Polyline } from "react-native-svg";
+import BiomarkerInfoTip from "@/components/BiomarkerInfoTip";
 import { rangeStatus, StatusPill, STATUS_LABEL } from "@/components/ForecastTrendCard";
+import PredictionSourcePill from "@/components/PredictionSourcePill";
 import type { Forecast } from "@/lib/forecast";
-import { BIOMARKER_NAMES } from "@/lib/forecast";
+import { BIOMARKER_NAMES, predictionSourceBadge } from "@/lib/forecast";
 import { colors } from "@/theme/color";
 import { fonts, fontsize } from "@/theme/typography";
 
@@ -53,28 +55,41 @@ type Props = { forecasts: Forecast[]; selectedId: string; onSelect: (id: string)
 
 // One tile per biomarker: the whole picture at a glance. Tap one to see its chart.
 export default function BiomarkerTiles({ forecasts, selectedId, onSelect }: Props) {
+  const [openTipId, setOpenTipId] = useState<string | null>(null);
+
   return (
-    <View style={styles.grid}>
+    <View style={[styles.grid, openTipId ? styles.gridTipOpen : null]}>
       {forecasts.map((f) => {
         const on = f.id === selectedId;
         const status = rangeStatus(f);
         const name = BIOMARKER_NAMES[f.biomarker].short;
+        const source = predictionSourceBadge(f.basis);
+        const tipOpen = openTipId === f.id;
         return (
           <Pressable
             key={f.id}
-            style={[styles.tile, on && styles.tileOn]}
+            style={[styles.tile, on && styles.tileOn, tipOpen && styles.tileTipOpen]}
             onPress={() => onSelect(f.id)}
             accessibilityRole="button"
             accessibilityState={{ selected: on }}
-            accessibilityLabel={`${name}, expected ${f.p50} ${f.unit}, ${STATUS_LABEL[status]}`}
+            accessibilityLabel={`${name}, expected ${f.p50} ${f.unit}, ${STATUS_LABEL[status]}, ${source.shortLabel}`}
           >
-            <Text style={styles.name}>{name}</Text>
+            <View style={styles.headerRow}>
+              <Text style={styles.name}>{name}</Text>
+              <BiomarkerInfoTip
+                biomarker={f.biomarker}
+                size={16}
+                testID={`tile-info-${f.id}`}
+                onOpenChange={(open) => setOpenTipId((cur) => (open ? f.id : cur === f.id ? null : cur))}
+              />
+            </View>
             <Text style={styles.value}>
               {f.p50}
               <Text style={styles.unit}> {f.unit}</Text>
             </Text>
-            <View style={{ alignSelf: "flex-start" }}>
+            <View style={styles.badges}>
               <StatusPill status={status} small />
+              <PredictionSourcePill badge={source} compact />
             </View>
             <Sparkline forecast={f} />
           </Pressable>
@@ -85,10 +100,14 @@ export default function BiomarkerTiles({ forecasts, selectedId, onSelect }: Prop
 }
 
 const styles = StyleSheet.create({
-  grid: { flexDirection: "row", flexWrap: "wrap", gap: 12, marginBottom: 20 },
-  tile: { width: 168, padding: 14, gap: 6, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 16 },
+  grid: { position: "relative", zIndex: 1, flexDirection: "row", flexWrap: "wrap", gap: 12, marginBottom: 20, overflow: "visible" },
+  gridTipOpen: { zIndex: 30 },
+  tile: { position: "relative", zIndex: 1, width: 168, padding: 14, gap: 6, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 16, overflow: "visible" },
   tileOn: { borderColor: colors.primary, backgroundColor: colors.panel },
+  tileTipOpen: { zIndex: 100, elevation: 10 },
+  headerRow: { position: "relative", zIndex: 20, flexDirection: "row", alignItems: "center", gap: 6 },
   name: { fontFamily: fonts.bold, fontSize: fontsize.sm, color: colors.textMuted },
   value: { fontFamily: fonts.bold, fontSize: fontsize.xl, color: colors.text },
   unit: { fontFamily: fonts.regular, fontSize: fontsize.xs, color: colors.textMuted },
+  badges: { flexDirection: "row", flexWrap: "wrap", gap: 6, alignItems: "center" },
 });

@@ -76,13 +76,68 @@ export function formatLongDate(iso: string): string {
 }
 
 // ---------- Biomarker labels ----------
-export const BIOMARKER_NAMES: Record<Biomarker, { full: string; short: string }> = {
-  hba1c: { full: "Glycated Hemoglobin", short: "HbA1c" },
-  non_hdl: { full: "Non-High Density Lipoprotein", short: "Non-HDL" },
-  hdl: { full: "High Density Lipoprotein", short: "HDL" },
-  egfr: { full: "Estimated Glomerular Filtration Rate", short: "eGFR" },
-  sbp: { full: "Systolic Blood Pressure", short: "Systolic BP" },
+export type BiomarkerInfo = {
+  full: string;
+  short: string;
+  description: string;
 };
+
+export const BIOMARKER_NAMES: Record<Biomarker, BiomarkerInfo> = {
+  hba1c: {
+    full: "Glycated Hemoglobin",
+    short: "HbA1c",
+    description:
+      "Shows your average blood sugar over the past 2 to 3 months. It helps assess diabetes risk and long-term blood sugar control.",
+  },
+  non_hdl: {
+    full: "Non-High Density Lipoprotein",
+    short: "Non-HDL",
+    description:
+      "Measures all cholesterol types that can build up in arteries (total cholesterol minus HDL). Lower levels reduce heart disease and stroke risk.",
+  },
+  hdl: {
+    full: "High Density Lipoprotein",
+    short: "HDL",
+    description:
+      "Measures protective cholesterol that helps clear excess cholesterol from your bloodstream. Higher levels support better heart health.",
+  },
+  egfr: {
+    full: "Estimated Glomerular Filtration Rate",
+    short: "eGFR",
+    description:
+      "Estimates how well your kidneys filter waste from your blood. Tracking it over time helps spot changes in kidney function early.",
+  },
+  sbp: {
+    full: "Systolic Blood Pressure",
+    short: "Systolic BP",
+    description:
+      "Measures the pressure in your arteries when your heart beats. Keeping it in a healthy range reduces strain on your heart and blood vessels.",
+  },
+};
+
+// ---------- Prediction source labels ----------
+export type PredictionSourceBadge = {
+  kind: "prior" | "personalized";
+  label: string;
+  shortLabel: string;
+};
+
+export function predictionSourceBadge(basis: Forecast["basis"]): PredictionSourceBadge {
+  switch (basis) {
+    case "population":
+      return { kind: "prior", label: "Population prior", shortLabel: "Population prior" };
+    case "lab":
+      return { kind: "personalized", label: "Personalized · Lab", shortLabel: "Personalized" };
+    case "population_wearable":
+      return { kind: "personalized", label: "Personalized · Wearables", shortLabel: "Personalized" };
+    case "lab_wearable":
+      return { kind: "personalized", label: "Personalized · Lab + Wearables", shortLabel: "Personalized" };
+    default: {
+      const _exhaustive: never = basis;
+      return _exhaustive;
+    }
+  }
+}
 
 // ---------- Range status ----------
 // Where does the likely range for the next result sit against the reference range?
