@@ -4,6 +4,7 @@ import {
   createUserAccount,
   type MeSquaredRole,
 } from "@/services/api";
+import { useAccountGate } from "@/components/AccountGateContext";
 import { colors } from "@/theme/color";
 import { fonts, fontsize } from "@/theme/typography";
 import { LinearGradient } from "expo-linear-gradient";
@@ -76,6 +77,7 @@ function calculateAge(dateString: string): number | null {
 
 export default function SignUp() {
   const { getApiCredentials, user, clearSession } = useAuth0();
+  const { markAccountCreated } = useAccountGate();
   const router = useRouter();
   const { width } = useWindowDimensions();
   const isWide = width >= 920;
@@ -182,6 +184,7 @@ export default function SignUp() {
             ? "Account created successfully. Taking you to the patient intake form..."
             : "Account created successfully. Taking you to your dashboard...",
       });
+      markAccountCreated(user?.sub ?? "");
       router.replace(nextRoute);
     } catch (error) {
       if (error instanceof ApiError && error.status === 409) {
@@ -192,6 +195,7 @@ export default function SignUp() {
               ? "Account already exists. Taking you to the patient intake form..."
               : "Account already exists. Taking you to your dashboard...",
         });
+        markAccountCreated(user?.sub ?? "");
         router.replace(nextRoute);
         return;
       }
