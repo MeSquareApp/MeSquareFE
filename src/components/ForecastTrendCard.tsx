@@ -223,6 +223,7 @@ type ForecastTrendCardProps = {
   selectedId: string;
   onSelect: (id: string) => void;
   onUploadLab: () => void;
+  historyStatus: "idle" | "loading" | "ready" | "error";
 };
 
 /***
@@ -230,7 +231,13 @@ type ForecastTrendCardProps = {
  * @param forecasts - An array of forecast data for different biomarkers.
  * @param selectedId - The ID of the currently selected biomarker forecast.
  */
-export default function ForecastTrendCard({ forecasts, selectedId, onSelect, onUploadLab }: ForecastTrendCardProps) {
+export default function ForecastTrendCard({
+  forecasts,
+  selectedId,
+  onSelect,
+  onUploadLab,
+  historyStatus,
+}: ForecastTrendCardProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [range, setRange]       = useState<(typeof RANGES)[number]["key"]>("All");
 
@@ -333,6 +340,17 @@ export default function ForecastTrendCard({ forecasts, selectedId, onSelect, onU
         ))}
       </View>
 
+      {historyStatus === "loading" && (
+        <Text style={styles.historyNotice}>Loading your past measurements...</Text>
+      )}
+      {historyStatus === "error" && (
+        <Text style={styles.historyNotice}>Past measurements could not be loaded.</Text>
+      )}
+      {historyStatus === "ready" && shown.history.length === 0 && (
+        <Text style={styles.historyNotice}>
+          No past measurements for this biomarker in the selected range.
+        </Text>
+      )}
       <ForecastChart forecast={shown} />
 
       {/* legend */}
@@ -410,4 +428,5 @@ const styles = StyleSheet.create({
   statusText: { flex: 1, fontFamily: fonts.regular, fontSize: fontsize.md, lineHeight: 24, color: colors.text },
   meta: { marginTop: 14, fontFamily: fonts.regular, fontSize: fontsize.sm, color: colors.textMuted },
   link: { marginTop: 8, fontFamily: fonts.bold, fontSize: fontsize.sm, color: colors.primary },
+  historyNotice: { marginTop: 12, fontFamily: fonts.regular, fontSize: fontsize.sm, color: colors.textMuted },
 });
