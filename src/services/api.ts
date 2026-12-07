@@ -183,16 +183,11 @@ export async function createUserAccount(
   });
 
   if (!response.ok) {
-    let detail = `Account creation failed (${response.status}).`;
-    try {
-      const body: { detail?: unknown } = await response.json();
-      if (typeof body.detail === "string") {
-        detail = body.detail;
-      }
-    } catch {
-      // Keep the status-based message if the response isn't JSON.
-    }
-    throw new Error(detail);
+    const detail = await parseErrorDetail(
+      response,
+      `Account creation failed (${response.status}).`,
+    );
+    throw new ApiError(detail, response.status);
   }
 
   return response.json();
