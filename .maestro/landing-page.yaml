@@ -1,0 +1,117 @@
+url: ${APP_URL}
+---
+- launchApp:
+    clearState: true
+
+- extendedWaitUntil:
+    visible: "See where your health is heading."
+    timeout: 15000
+
+# Top Ribbon Check
+# Verify the top ribbon is visible and has the correct text.
+- assertVisible: "How it works"
+- assertVisible: "Features"
+- assertVisible: "Privacy"
+- assertVisible: "For care teams"
+- assertVisible: "Log in"
+- assertVisible: "Join the waitlist"
+
+# Verify the buttons on the ribbon navigate to the correct sections of the page and that the content is visible.
+- tapOn: "How it works"
+- assertVisible: "A digital you, built from your own numbers."
+
+- tapOn: "Features"
+- assertVisible: "Everything about your health, on one screen."
+
+- tapOn: "Privacy"
+- assertVisible: "Your health data stays yours."
+
+- tapOn: "For care teams"
+- assertVisible: "Made for you, and the people in your corner."
+
+- tapOn: "Log in"
+- extendedWaitUntil:
+    visible: "Welcome"
+    timeout: 15000
+- back
+- extendedWaitUntil:
+    visible: "For care teams"
+    timeout: 15000
+
+# Verify the hero and the waitlist form.
+- scrollUntilVisible:
+    element: "See where your health is heading."
+    direction: UP
+    timeout: 15000
+- assertVisible: "you@email.com"
+- assertVisible: "Join the waitlist"
+- tapOn: "you@email.com"
+- inputText: "mesquaredtest@gmail.com"
+- assertVisible: "mesquaredtest@gmail.com"
+- tapOn:
+    text: "Join the waitlist"
+    index: 1
+- extendedWaitUntil:
+    visible: "You're on the list! We'll email you when the app is ready for deployment."
+    timeout: 15000
+- tapOn: "See where your health is heading."
+
+# Verify the content sections of the landing page.
+- tapOn: "How it works"
+- assertVisible: "Bring your data"
+- assertVisible: "We tidy it up"
+- assertVisible: "Your twin learns from you"
+- swipe:
+    start: 50%, 85%
+    end: 50%, 30%
+- assertVisible: "You see what's next"
+
+- tapOn: "Features"
+- assertVisible: "Today at a glance"
+- swipe:
+    start: 50%, 85%
+    end: 50%, 30%
+- assertVisible: "See your cardiovascular risk"
+- swipe:
+    start: 50%, 85%
+    end: 50%, 30%
+- assertVisible: "Forecasts for your lab markers"
+- swipe:
+    start: 50%, 85%
+    end: 50%, 30%
+- assertVisible: "FUTURE FEATURE: What if?"
+- swipe:
+    start: 50%, 85%
+    end: 50%, 30%
+- swipe:
+    start: 50%, 85%
+    end: 50%, 30%
+- assertVisible: "Ask what your numbers mean. Get a straight answer."
+
+- tapOn: "Privacy"
+- assertVisible: "Separate storage"
+- assertVisible: "Locked down"
+- assertVisible: "You choose who sees it"
+- assertVisible: "Secure login"
+
+- openLink: "http://localhost:8081"
+- extendedWaitUntil:
+    visible: "See where your health is heading."
+    timeout: 10000
+
+- tapOn: "For care teams"
+- assertVisible: "You"
+- assertVisible: "Your doctor"
+- swipe:
+    start: 50%, 85%
+    end: 50%, 30%
+- assertVisible: "Meet the version of you that can see ahead."
+- assertVisible: "you@email.com"
+- assertVisible: "Join the waitlist"
+- tapOn: "you@email.com"
+- inputText: "mesquaredtest@gmail.com"
+- assertVisible: "mesquaredtest@gmail.com"
+- tapOn:
+    text: "Join the waitlist"
+    index: 1
+- assertVisible: "You're on the list. Thanks for joining."

@@ -41,6 +41,7 @@ export function SectionHeader({
 export function Logo({ size = 36 }: { size?: number }) {
   return (
     <Image
+    testID="full-logo"
       source={require('../../../assets/images/MeSquaredLogoFull-cropped.svg')}
       style={{ width: size * (974.16 / 449.28), height: size }}
       resizeMode="contain"
@@ -54,15 +55,17 @@ type ButtonProps = {
   onPress?: () => void;
   variant?: 'primary' | 'ghost' | 'dark';
   height?: number;
+  testID?: string;
 };
 
-export function Button({ label, onPress, variant = 'primary', height = 46 }: ButtonProps) {
+export function Button({ label, onPress, variant = 'primary', height = 46, testID }: ButtonProps) {
   const bg = { primary: colors.primary, ghost: 'transparent', dark: colors.text }[variant];
   const pressedBg = { primary: '#2F53AE', ghost: '#EEF2FB', dark: '#1F2A3D' }[variant];
   const fg = variant === 'ghost' ? colors.primary : colors.white;
   return (
     <Pressable
       accessibilityRole="button"
+      testID={testID}
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
@@ -83,6 +86,7 @@ export function WaitlistForm({
   successText,
   successColor = colors.green,
   center,
+  submitTestID,
 }: {
   joined: boolean;
   onJoin: (email: string) => void;
@@ -91,6 +95,7 @@ export function WaitlistForm({
   successText: string;
   successColor?: string;
   center?: boolean;
+  submitTestID?: string;
 }) {
   const [email, setEmail] = useState('');
   return (
@@ -107,7 +112,13 @@ export function WaitlistForm({
           accessibilityLabel="Email address"
           style={styles.input}
         />
-        <Button label="Join the waitlist" variant={buttonVariant} height={52} onPress={() => onJoin(email)} />
+        <Button
+          label="Join the waitlist"
+          variant={buttonVariant}
+          height={52}
+          onPress={() => onJoin(email)}
+          testID={submitTestID}
+        />
       </View>
       {joined ? (
         <Text style={{ color: successColor, fontWeight: '600', fontSize: 15, textAlign: center ? 'center' : 'left' }}>

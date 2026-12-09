@@ -1,0 +1,111 @@
+url: ${APP_URL}/user/dashboard
+---
+- launchApp:
+    clearState: true
+
+- extendedWaitUntil:
+    visible: "See where your health is heading."
+    timeout: 15000
+
+# Start Login Flow
+- tapOn: "Log in"
+- extendedWaitUntil:
+    visible: "Welcome"
+    timeout: 15000
+- inputText: "mesquaredtest@gmail.com"
+- pressKey: "Enter"
+- extendedWaitUntil:
+    visible: "Enter Your Password"
+    timeout: 15000
+- inputText: ${PASSWORD}
+- pressKey: "Enter"
+# Delete Above lines if already logged in and on dashboard page.
+
+- extendedWaitUntil:
+    visible: "DASHBOARD"
+    timeout: 15000
+
+# Testing Header and Navigation
+- assertVisible: "Teresa Romano"
+- tapOn: "Teresa Romano"
+- extendedWaitUntil:
+    visible: "Account"
+    timeout: 15000
+- back
+
+- assertVisible:
+    id: sidebar-navigation
+- tapOn:
+    id: nav-data-upload
+- extendedWaitUntil:
+    visible: "DATAUPLOAD"
+    timeout: 15000
+
+- tapOn:
+    id: nav-forecasting
+- extendedWaitUntil:
+    visible: "FORECASTING"
+    timeout: 15000
+
+- tapOn:
+    id: nav-twinny-ai
+- extendedWaitUntil:
+    visible: "ASSISTANT"
+    timeout: 15000
+
+- tapOn:
+    id: nav-account-settings
+- extendedWaitUntil:
+    visible: "ACCOUNT"
+    timeout: 15000
+
+- tapOn:
+    id: nav-dashboard
+- extendedWaitUntil:
+    visible: "DASHBOARD"
+    timeout: 15000
+
+# Testing Dashboard Content
+- assertVisible: "Teresa's Twin"
+- runFlow:
+    when:
+      visible: "Cardiovascular Biomarkers"
+    commands:
+      - assertVisible: "Apolipoprotein B"
+      - assertVisible: "Lipoprotein(a)"
+      - assertVisible: "Non-HDL Cholesterol"
+      - assertVisible: "Triglycerides"
+      - assertVisible: "Blood Pressure"
+      - assertVisible: "High-Sensitivity CRP"
+      - assertVisible: "Show hidden metrics (2)"
+      - tapOn: "Show hidden metrics (2)"
+      - assertVisible: "HDL Cholesterol"
+      - assertVisible: "VO₂ Max"
+
+- assertVisible: "Resting HR"
+- assertVisible: "HRV"
+- assertVisible: "Trends"
+
+# Testing Footer
+- assertVisible:
+    id: footer-navigation
+- assertVisible: "PRIVACY POLICY"
+- tapOn: "PRIVACY POLICY"
+- extendedWaitUntil:
+    visible: "PRIVACY POLICY"
+    timeout: 15000
+- assertVisible: "DISCLAIMERS"
+- tapOn: "DISCLAIMERS"
+- extendedWaitUntil:
+    visible: "DISCLAIMERS"
+    timeout: 15000
+- tapOn: 
+    id: nav-dashboard
+- extendedWaitUntil:
+    visible: "DASHBOARD"
+    timeout: 15000
+- assertVisible: "Ask Twinny AI"
+- tapOn: "Ask Twinny AI"
+- extendedWaitUntil:
+    visible: "Ask Twinny about your heart health..."
+    timeout: 15000

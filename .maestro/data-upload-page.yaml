@@ -1,0 +1,55 @@
+url: ${APP_URL}/user/dataUpload
+---
+- launchApp:
+    clearState: true
+
+- extendedWaitUntil:
+    visible: "See where your health is heading."
+    timeout: 15000
+
+# Start Login Flow
+- tapOn: "Log in"
+- extendedWaitUntil:
+    visible: "Welcome"
+    timeout: 15000
+- inputText: "mesquaredtest@gmail.com"
+- pressKey: "Enter"
+- extendedWaitUntil:
+    visible: "Enter Your Password"
+    timeout: 15000
+- inputText: ${PASSWORD}
+- pressKey: "Enter"
+# Delete Above lines if already logged in and on dashboard page.
+
+- extendedWaitUntil:
+    visible: "DASHBOARD"
+    timeout: 15000
+- tapOn:
+    id: nav-data-upload
+- extendedWaitUntil:
+    visible: "DATAUPLOAD"
+    timeout: 15000
+
+# Testing Header, Sidebar, Footer, and Twinny
+- assertVisible: "Teresa Romano"
+- assertVisible:
+    id: sidebar-navigation
+- assertVisible:
+    id: footer-navigation
+- assertVisible: "Ask Twinny AI"
+
+# Testing Data Upload Page Content
+- assertVisible: "Feed Your Digital Twin"
+- evalScript: '${output.today = new Date().toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" })}'
+- assertVisible: ${output.today}
+- assertVisible: "Upload Labs & Visit Summaries"
+- assertVisible: "Daily Activity Check-In"
+- swipe:
+    start: 50%, 85%
+    end: 50%, 30%
+- assertVisible: "Sleep"
+- assertVisible: "Exercise"
+- assertVisible: "Steps"
+- assertVisible: "Water"
+- assertVisible: "Wearable Sync"
+- assertVisible: "Weekly Weigh-In"
