@@ -1,0 +1,52 @@
+url: ${APP_URL}/user/assistant
+---
+- launchApp:
+    clearState: true
+
+- extendedWaitUntil:
+    visible: "See where your health is heading."
+    timeout: 15000
+
+# Start Login Flow
+- tapOn: "Log in"
+- extendedWaitUntil:
+    visible: "Welcome"
+    timeout: 15000
+- inputText: "mesquaredtest@gmail.com"
+- pressKey: "Enter"
+- extendedWaitUntil:
+    visible: "Enter Your Password"
+    timeout: 15000
+- inputText: ${PASSWORD}
+- pressKey: "Enter"
+# Delete Above lines if already logged in and on dashboard page.
+
+- extendedWaitUntil:
+    visible: "DASHBOARD"
+    timeout: 15000
+- tapOn:
+    id: nav-twinny-ai
+- extendedWaitUntil:
+    visible: "ASSISTANT"
+    timeout: 15000
+
+# Testing Header and Sidebar
+- assertVisible: "Teresa Romano"
+- assertVisible:
+    id: sidebar-navigation
+
+# Testing AI Chatbot Page Content
+- assertVisible: "Twinny AI"
+- assertVisible: "New"
+- tapOn: "New"
+- extendedWaitUntil:
+    visible: "Hi, Teresa. I'm Twinny."
+    timeout: 15000
+- assertVisible: "Ask Twinny about your heart health..."
+- tapOn: "Ask Twinny about your heart health..."
+- inputText: "Hello Twinny, we are testing your connection to us. Can you send a message with just the following sentence: Hi I'm Twinny, your personal health assistant!"
+- tapOn:
+    id: chatbot-send-button
+- extendedWaitUntil:
+    visible: "I am MeSquare's Cardiovascular Lifestyle Assistant. I can only assist with cardiovascular health, habit adjustments, lab interpretations, and lifestyle prevention guidelines."
+    timeout: 15000

@@ -9,7 +9,7 @@ export default function Footer(){
     const compact = width < 640;
 
     return (
-      <View style={[styles.footer, compact && styles.compactFooter]}>
+      <View nativeID="footer-navigation" style={[styles.footer, compact && styles.compactFooter]}>
         <View style={[styles.footerLinks, compact && styles.compactFooterLinks]}>
           <Pressable>
             <Text style={styles.footerLink}>ABOUT US</Text>

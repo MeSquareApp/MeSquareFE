@@ -955,6 +955,7 @@ export default function Chatbot({
                         styles.sendButton,
                         !prompt.trim() && styles.sendButtonDisabled,
                       ]}
+                      testID="chatbot-send-button"
                       onPress={() => handleSend(prompt)}
                       disabled={!prompt.trim()}
                       accessibilityLabel="Send message"

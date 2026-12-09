@@ -165,6 +165,7 @@ export function Hero({
               errorText={joinError}
               successText="You're on the list! We'll email you when the app is ready for deployment."
               successColor="#9FE3C3"
+              submitTestID="hero-waitlist-submit"
             />
             {/* TODO: uncomment once wearable device integration is complete */}
             {/* <Text style={{ fontSize: 14, color: colors.onDark }}>
