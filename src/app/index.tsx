@@ -1,3 +1,6 @@
+// The following file was generated with the assistance of Claude (version Fable 5, Anthropic, 2026).
+// App entry screen: handles Auth0 login state, verifies the MeSquared account, and routes to the landing page or the user area.
+
 import { useCallback, useEffect, useState } from 'react';
 import { 
   StyleSheet,

@@ -1,3 +1,6 @@
+// The following file was generated with the assistance of Claude (version Fable 5, Anthropic, 2026).
+// Tiny static file server for the Expo web export: try_files-style SPA routing, cache headers, and gzip, on a distroless base image.
+
 // staticsrv is a tiny static file server for the MeSquareFE web export
 // (Expo Router). It replicates the try_files {path} {path}.html {path}/
 // /index.html behaviour needed for client-side routing, sets cache headers,

@@ -1,3 +1,6 @@
+// The following file was generated with the assistance of Claude (version Fable 5, Anthropic, 2026).
+// AHA PREVENT cardiovascular risk card with a colored risk scale.
+
 import { useState } from "react";
 import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@react-native-vector-icons/ionicons";

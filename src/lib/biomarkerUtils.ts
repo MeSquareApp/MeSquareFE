@@ -1,3 +1,6 @@
+// The following file was generated with the assistance of Claude (version Fable 5, Anthropic, 2026).
+// Helpers defining metrics and turning biomarker records into dashboard views.
+
 import type { Biomarker } from "@/services/api";
 import type { ChangeTone, MetricStatus } from "@/components/MetricCard";
 

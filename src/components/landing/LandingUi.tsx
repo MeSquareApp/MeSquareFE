@@ -1,3 +1,6 @@
+// The following file was generated with the assistance of Claude (version Fable 5, Anthropic, 2026).
+// Small shared building blocks used by the landing page sections.
+
 // ui.tsx
 // Small building blocks shared by the landing page sections.
 

@@ -1,3 +1,6 @@
+// The following file was generated with the assistance of Claude (version Fable 5, Anthropic, 2026).
+// Forecasting screen: digital twin biomarker predictions, upload prompt, and the AHA risk card.
+
 import AhaRiskCard from "@/components/AhaRiskCard";
 import BiomarkerTiles from "@/components/BiomarkerTiles";
 import Footer from "@/components/Footer";

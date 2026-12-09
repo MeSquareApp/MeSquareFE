@@ -1,3 +1,6 @@
+// The following file was generated with the assistance of Claude (version Fable 5, Anthropic, 2026).
+// Dashboard screen: overview of the user's health metrics and biomarker trend charts.
+
 // dashboard.tsx
 // displays an overview of the user's health metrics, including cardiovascular biomarkers and wearable data, 
 // along with trend charts for selected biomarkers.

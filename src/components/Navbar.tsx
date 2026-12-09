@@ -1,3 +1,6 @@
+// The following file was generated with the assistance of Claude (version Fable 5, Anthropic, 2026).
+// Top navigation bar with route links and logout handling.
+
 import { colors } from "@/theme/color";
 import { useState } from "react";
 import type { ReactNode } from "react";

@@ -1,3 +1,6 @@
+// The following file was generated with the assistance of Claude (version Fable 5, Anthropic, 2026).
+// Pill badge showing whether a prediction is population-based or personalized.
+
 import { StyleSheet, Text, View } from "react-native";
 import type { PredictionSourceBadge } from "@/lib/forecast";
 import { colors } from "@/theme/color";

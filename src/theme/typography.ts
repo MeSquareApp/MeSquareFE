@@ -1,3 +1,6 @@
+// The following file was generated with the assistance of Claude (version Fable 5, Anthropic, 2026).
+// Font families and font size tokens.
+
 
 export const fonts = {
     regular: 'AtkinsonHyperlegible_400Regular',

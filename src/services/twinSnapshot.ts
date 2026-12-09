@@ -1,3 +1,6 @@
+// The following file was generated with the assistance of Claude (version Fable 5, Anthropic, 2026).
+// Parses digital twin snapshots into display items and starter prompts.
+
 import type { Biomarker, PatientProfile } from "@/services/api";
 
 export type TwinMetricItem = {

@@ -1,3 +1,6 @@
+// The following file was generated with the assistance of Claude (version Fable 5, Anthropic, 2026).
+// Root layout: loads fonts and wraps the app in Auth0, React Query, and logout-confirmation providers around the navigation stack.
+
 import {
   AtkinsonHyperlegible_400Regular,
   AtkinsonHyperlegible_700Bold,

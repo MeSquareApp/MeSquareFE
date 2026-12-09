@@ -1,3 +1,6 @@
+// The following file was generated with the assistance of Claude (version Fable 5, Anthropic, 2026).
+// Dashboard card for a single health metric with status and change rows.
+
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import BiomarkerInfoTip from "@/components/BiomarkerInfoTip";

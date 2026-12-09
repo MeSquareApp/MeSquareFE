@@ -1,3 +1,6 @@
+// The following file was generated with the assistance of Claude (version Fable 5, Anthropic, 2026).
+// Disclaimer index page linking to the individual disclaimer pages.
+
 import {
   Dimensions,
   ScrollView,

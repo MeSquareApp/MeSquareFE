@@ -1,3 +1,6 @@
+// The following file was generated with the assistance of Claude (version Fable 5, Anthropic, 2026).
+// Card prompting the user to upload a lab report to refresh their estimates.
+
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
 import { formatLongDate, LabPrompt } from "@/lib/forecast";

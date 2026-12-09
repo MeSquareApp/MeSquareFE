@@ -1,3 +1,6 @@
+// The following file was generated with the assistance of Claude (version Fable 5, Anthropic, 2026).
+// The main chatbot UI: conversation list, history, and streaming messages.
+
 import {
   Activity,
   AlertTriangle,

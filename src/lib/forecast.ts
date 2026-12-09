@@ -1,3 +1,6 @@
+// The following file was generated with the assistance of Claude (version Fable 5, Anthropic, 2026).
+// Shared forecast and risk types plus helper functions (dates, badges, biomarker names).
+
 // Helper functions for working with forecasts and risk results. 
 // These are used in multiple places, so they live in a shared library rather than in a component.
 

@@ -1,3 +1,6 @@
+// The following file was generated with the assistance of Claude (version Fable 5, Anthropic, 2026).
+// App footer with links to the privacy policy and disclaimers.
+
 import { colors } from "@/theme/color";
 import { fonts }  from "@/theme/typography";
 import { View, Text, StyleSheet, Dimensions, Pressable, useWindowDimensions } from "react-native";

@@ -1,3 +1,6 @@
+// The following file was generated with the assistance of Claude (version Fable 5, Anthropic, 2026).
+// Mock forecast and risk data used during development.
+
 import type { Forecast, LabPrompt, RiskOut } from "@/lib/forecast";
 
 // MOCK DATA: replace with real API data later.

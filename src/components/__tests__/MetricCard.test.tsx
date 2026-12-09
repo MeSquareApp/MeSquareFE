@@ -1,3 +1,6 @@
+// The following file was generated with the assistance of Claude (version Fable 5, Anthropic, 2026).
+// Tests for the MetricCard component.
+
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import MetricCard from "../MetricCard";
 
