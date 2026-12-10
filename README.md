@@ -103,7 +103,14 @@ All tests that can be put into `<test-name>` are available in ~/.maestro/config.
 
 * Note that the test `forecasting-page.yaml` fails at the moment locally. However if it is ran with the deployed version, this particular test passes. 
 
-Other than that all tests work and passes.
+The available Maestro tests are as follows:
+* landing-page - Tests the front end content on the landing page.
+* login - Tests the front end content and login flow on the login page.
+* dashboard-page - Tests the front end content on the dashboard along with the sidebar, header, and footer.
+* data-upload-page - Tests the front end content on the data upload page.
+* forecasting-page - Tests the front end content on the forecasting page.
+* ai-chatbot-page - Tests the front end content on the ai chatbot page.
+* account-settings-page - Tests the front end content on the account settings page.
 
 ## Continuous Integration (CI pipeline)
 
@@ -186,96 +193,6 @@ Auth0 profile fields as the source of database data, and do not connect to
 Supabase directly from the frontend. The backend verifies the access token and
 uses the authenticated identity to determine which database record the request
 can access.
-
-### The protected-call pattern
-
-1. Use `useAuth0()` to get an API access token for `API_AUDIENCE`. Do not send
-   the ID token or the Auth0 SDK's `user` object as proof of authorization.
-2. Call a helper in `src/services/api.ts`, passing its access token.
-   The helper sends it as `Authorization: Bearer <access-token>` and reports
-   unsuccessful responses as errors.
-3. Use the returned database data in the page, and handle loading and error
-   states. Never put access tokens in logs, URLs, or persistent app state.
-
-The audience in `API_AUDIENCE` must match the backend's `AUTH0_AUDIENCE`.
-`EXPO_PUBLIC_API_BASE_URL` must point to the running API. Add new protected
-read/write helpers to `src/services/api.ts` and keep authorization and response
-handling there instead of duplicating `fetch` logic in screens.
-
-### GET example: show the current user's database name
-
-`GET /users/me` is a protected endpoint. The dashboard gets an API token,
-requests the current MeSquared user, and renders the database's
-`first_name`/`last_name`:
-
-```tsx
-import { useAuth0 } from "react-native-auth0";
-import { API_AUDIENCE, getCurrentUser } from "@/services/api";
-
-// Inside an authenticated React component:
-const { getApiCredentials } = useAuth0();
-
-async function loadProfile() {
-  const credentials = await getApiCredentials(API_AUDIENCE);
-  return getCurrentUser(credentials.accessToken);
-}
-```
-
-In a component, put asynchronous loading in an effect or event handler, save the
-result in state, and render a loading/error state while the request is pending
-or fails. See `src/app/user/dashboard.tsx` for the working implementation.
-The backend identifies the record from the verified token; the frontend does
-not pass a user ID.
-
-### POST example: create the MeSquared user during onboarding
-
-The Auth0 signup flow authenticates the person; the onboarding form then creates
-their MeSquared `users` row with a protected `POST` request:
-
-```tsx
-import { useAuth0 } from "react-native-auth0";
-import {
-  API_AUDIENCE,
-  createUserAccount,
-  type MeSquaredRole,
-} from "@/services/api";
-
-// Inside the onboarding component:
-const { getApiCredentials } = useAuth0();
-const roleValues: Record<string, MeSquaredRole> = {
-  Patient: "patient",
-  "Medical Professional": "physician",
-  Admin: "admin",
-};
-
-async function submitAccount() {
-  const roleValue = roleValues[selectedRole];
-  if (!roleValue) throw new Error("Select an account type.");
-
-  const credentials = await getApiCredentials(API_AUDIENCE);
-  return createUserAccount(credentials.accessToken, {
-    first_name: firstName.trim(),
-    last_name: lastName.trim(),
-    role: roleValue,
-  });
-}
-```
-
-Validate form input before the call and catch errors to show an appropriate
-message. The backend derives the Auth0 identity and verified email from the
-validated token, not from caller-supplied identity fields; it also prevents
-self-registration as an admin. See `src/app/user/signUp.tsx` for the working
-form and `src/services/api.ts` for both request helpers.
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
-```
-
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
 
 ### Other setup steps
 
