@@ -103,7 +103,14 @@ All tests that can be put into `<test-name>` are available in ~/.maestro/config.
 
 * Note that the test `forecasting-page.yaml` fails at the moment locally. However if it is ran with the deployed version, this particular test passes. 
 
-Other than that all tests work and passes.
+The available Maestro tests are as follows:
+* landing-page - Tests the front end content on the landing page.
+* login - Tests the front end content and login flow on the login page.
+* dashboard-page - Tests the front end content on the dashboard along with the sidebar, header, and footer.
+* data-upload-page - Tests the front end content on the data upload page.
+* forecasting-page - Tests the front end content on the forecasting page.
+* ai-chatbot-page - Tests the front end content on the ai chatbot page.
+* account-settings-page - Tests the front end content on the account settings page.
 
 ## Continuous Integration (CI pipeline)
 
