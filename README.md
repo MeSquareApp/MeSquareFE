@@ -68,6 +68,8 @@ You can start developing by editing the files inside the **app** directory. This
 
 ## Testing
 
+### Unit Tests with Jest
+
 Unit tests run with [Jest](https://jestjs.io/) via the
 [jest-expo](https://docs.expo.dev/develop/unit-testing/) preset and
 [@testing-library/react-native](https://callstack.github.io/react-native-testing-library/):
@@ -82,6 +84,26 @@ Tests live in `__tests__` folders next to the code they cover
 `src/components/__tests__/MetricCard.test.tsx`). `jest.setup.js`
 provides placeholder `EXPO_PUBLIC_*` values so the API service module
 loads without a local `.env.local` — no secrets are needed to run tests.
+
+### E2E Tests with Maestro
+
+For end-to-end automation tests, we used Maestro.
+To run these tests please follow the step by step guide below:
+
+1. Make sure you have Java 17 or higher installed, and ensure that the JAVA_HOME bin is configured. 
+
+2. Follow the instructions at https://docs.maestro.dev/maestro-cli/how-to-install-maestro-cli to get Maestro installed and working on your system.
+
+3. Once Maestro is working and you can run commands such as `maestro --version`, makes sure you are in the root directory of MeSquareFE and MeSquareBE and have both running (look at the readme of both to learn how to run them).
+
+4. Now you can run the Maestro command to run each test in the ~/.maestro file.
+`$ maestro test --headless -e APP_URL=http://localhost:8081 -e PASSWORD=Il0vecomputerscience! .maestro/<test-name>.yaml`
+
+All tests that can be put into `<test-name>` are available in ~/.maestro/config.yaml
+
+* Note that the test `forecasting-page.yaml` fails at the moment locally. However if it is ran with the deployed version, this particular test passes. 
+
+Other than that all tests work and passes.
 
 ## Continuous Integration (CI pipeline)
 
