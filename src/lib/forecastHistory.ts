@@ -1,3 +1,6 @@
+// The following file was generated with the assistance of Claude (version Fable 5, Anthropic, 2026).
+// Maps API biomarker records onto forecast history chart points.
+
 import type { Biomarker as ForecastBiomarker, SeriesPoint } from "@/lib/forecast";
 import type { Biomarker as ApiBiomarker } from "@/services/api";
 

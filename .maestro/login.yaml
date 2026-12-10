@@ -1,0 +1,25 @@
+url: ${APP_URL}
+---
+- launchApp:
+    clearState: true
+
+- extendedWaitUntil:
+    visible: "See where your health is heading."
+    timeout: 15000
+
+# Start Login Flow
+- tapOn: "Log in"
+- extendedWaitUntil:
+    visible: "Welcome"
+    timeout: 15000
+- inputText: "mesquaredtest@gmail.com"
+- pressKey: "Enter"
+- extendedWaitUntil:
+    visible: "Enter Your Password"
+    timeout: 15000
+- inputText: ${PASSWORD}
+- pressKey: "Enter"
+# Enter the Dashboard.
+- extendedWaitUntil:
+    visible: "DASHBOARD"
+    timeout: 45000

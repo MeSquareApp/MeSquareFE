@@ -1,0 +1,9 @@
+executionOrder:
+  flowsOrder:
+    - landing-page
+    - login
+    - dashboard-page
+    - data-upload-page
+    - forecasting-page
+    - ai-chatbot-page
+    - account-settings-page

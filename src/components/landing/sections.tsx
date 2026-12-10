@@ -1,3 +1,6 @@
+// The following file was generated with the assistance of Claude (version Fable 5, Anthropic, 2026).
+// Landing page sections (nav, hero, how-it-works, assistant, privacy, CTA).
+
 // sections.tsx
 // Every landing page section except Features (that one lives in FeaturesSection.tsx).
 
@@ -165,6 +168,7 @@ export function Hero({
               errorText={joinError}
               successText="You're on the list! We'll email you when the app is ready for deployment."
               successColor="#9FE3C3"
+              submitTestID="hero-waitlist-submit"
             />
             {/* TODO: uncomment once wearable device integration is complete */}
             {/* <Text style={{ fontSize: 14, color: colors.onDark }}>

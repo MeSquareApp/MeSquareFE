@@ -1,3 +1,6 @@
+// The following file was generated with the assistance of Claude (version Fable 5, Anthropic, 2026).
+// Tests for auth routing, account gating, and the sign-up flow.
+
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react-native";
 import React from "react";
 

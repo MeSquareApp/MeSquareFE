@@ -1,3 +1,6 @@
+// The following file was generated with the assistance of Claude (version Fable 5, Anthropic, 2026).
+// Renders chat messages written in a small markdown subset (headings, tables, lists, inline styles).
+
 import React from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 

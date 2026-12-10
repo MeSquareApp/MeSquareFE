@@ -1,3 +1,6 @@
+// The following file was generated with the assistance of Claude (version Fable 5, Anthropic, 2026).
+// Top navigation bar with route links and logout handling.
+
 import { colors } from "@/theme/color";
 import { useState } from "react";
 import type { ReactNode } from "react";
@@ -20,18 +23,20 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 interface NavItemProps {
     label: string;
+    nativeID: string;
     iconName?: React.ComponentProps<typeof Ionicons>["name"];
     renderIcon?: (color: string) => ReactNode;
     active: boolean;
     onPress: () => void;
     compact?: boolean;
 }
-function NavItem({ label, iconName, renderIcon, active, onPress, compact = false } : NavItemProps) {
+function NavItem({ label, nativeID, iconName, renderIcon, active, onPress, compact = false } : NavItemProps) {
   const [isHovered, setIsHovered] = useState(false);
   const iconColor = active ? "#FFFFFF" : colors.gray3;
 
   return (
     <Pressable
+      nativeID={nativeID}
       style={[
         styles.navItem,
         compact && styles.compactNavItem,
@@ -41,6 +46,7 @@ function NavItem({ label, iconName, renderIcon, active, onPress, compact = false
       onHoverIn={() => setIsHovered(true)}
       onHoverOut={() => setIsHovered(false)}
       accessibilityLabel={label}
+      accessibilityRole="button"
     >
       {renderIcon ? (
         renderIcon(iconColor)
@@ -96,6 +102,7 @@ export default function Navbar() {
       <>
         <NavItem
           label="Dashboard"
+          nativeID="nav-dashboard"
           iconName="grid"
           active={pathname === "/user/dashboard"}
           onPress={() => router.push("/user/dashboard")}
@@ -103,6 +110,7 @@ export default function Navbar() {
         />
         <NavItem
           label="Data Upload"
+          nativeID="nav-data-upload"
           iconName="document-text-outline"
           active={pathname === "/user/dataUpload"}
           onPress={() => router.push("/user/dataUpload")}
@@ -110,6 +118,7 @@ export default function Navbar() {
         />
         <NavItem
           label="Forecasting"
+          nativeID="nav-forecasting"
           iconName="bar-chart-outline"
           active={pathname === "/user/forecasting"}
           onPress={() => router.push("/user/forecasting")}
@@ -117,6 +126,7 @@ export default function Navbar() {
         />
         <NavItem
           label="Twinny AI"
+          nativeID="nav-twinny-ai"
           renderIcon={(color) => <BotMessageSquare size={22} color={color} />}
           active={pathname === "/user/assistant"}
           onPress={() => router.push("/user/assistant")}
@@ -124,6 +134,7 @@ export default function Navbar() {
         />
         <NavItem
           label="Account Settings"
+          nativeID="nav-account-settings"
           iconName="settings-outline"
           active={pathname === "/user/account"}
           onPress={() => router.push("/user/account")}
@@ -131,6 +142,7 @@ export default function Navbar() {
         />
         <NavItem
           label="Sign out"
+          nativeID="nav-sign-out"
           iconName="log-out-outline"
           active={false}
           onPress={handleLogout}
@@ -153,7 +165,7 @@ export default function Navbar() {
     }
 
     return (
-      <View style={styles.navbar}>
+      <View nativeID="sidebar-navigation" style={styles.navbar}>
         <View style={styles.logoContainer}>
           <Image
             source={require("../../assets/images/me2-logo.png")}

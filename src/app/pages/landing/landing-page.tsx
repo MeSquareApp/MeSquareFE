@@ -1,3 +1,6 @@
+// The following file was generated with the assistance of Claude (version Fable 5, Anthropic, 2026).
+// The public marketing landing page, composed of scrolling sections.
+
 // LandingScreen.tsx
 // The full Me² landing page. Drop <LandingScreen /> into a route or screen.
 //

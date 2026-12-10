@@ -1,3 +1,6 @@
+// The following file was generated with the assistance of Claude (version Fable 5, Anthropic, 2026).
+// Modal for editing the profile inputs used by the AHA risk card.
+
 /* generated with OpenAI's GPT-6 */
 import React, { useState } from "react";
 import {

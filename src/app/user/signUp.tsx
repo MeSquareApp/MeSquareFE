@@ -1,3 +1,6 @@
+// The following file was generated with the assistance of Claude (version Fable 5, Anthropic, 2026).
+// Sign-up screen: collects name, role, and basic profile info to create the MeSquared account.
+
 import {
   API_AUDIENCE,
   ApiError,

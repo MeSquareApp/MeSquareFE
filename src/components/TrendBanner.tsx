@@ -1,3 +1,6 @@
+// The following file was generated with the assistance of Claude (version Fable 5, Anthropic, 2026).
+// Banner showing a biomarker's latest change versus its previous result.
+
 import { colors } from "@/theme/color";
 import { fonts, fontsize } from "@/theme/typography";
 import { Minus, TrendingDown, TrendingUp } from "lucide-react-native";

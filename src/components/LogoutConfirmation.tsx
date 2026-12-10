@@ -1,3 +1,6 @@
+// The following file was generated with the assistance of Claude (version Fable 5, Anthropic, 2026).
+// Logout confirmation provider and modal with a success toast.
+
 import {
   createContext,
   useCallback,

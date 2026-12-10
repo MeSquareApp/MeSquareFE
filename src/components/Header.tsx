@@ -1,3 +1,6 @@
+// The following file was generated with the assistance of Claude (version Fable 5, Anthropic, 2026).
+// Page header showing the current screen name and the user's profile name.
+
 import { 
     View, 
     Text, 

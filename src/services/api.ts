@@ -1,3 +1,6 @@
+// The following file was generated with the assistance of Claude (version Fable 5, Anthropic, 2026).
+// Typed client for the core backend REST API (auth, profile, biomarkers, twin).
+
 /*
   File partially generated with Copilot gpt-6-luna. All generated code has been reviewed and modified
   by the development team to ensure correctness, security, and maintainability.

@@ -1,3 +1,6 @@
+// The following file was generated with the assistance of Claude (version Fable 5, Anthropic, 2026).
+// Tests for the forecast helpers.
+
 import { BIOMARKER_NAMES, predictionSourceBadge, type Biomarker, type Forecast } from "../forecast";
 
 const ALL_BIOMARKERS: Biomarker[] = ["non_hdl", "hdl", "hba1c", "egfr", "sbp"];

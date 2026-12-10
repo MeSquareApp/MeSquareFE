@@ -1,3 +1,6 @@
+// The following file was generated with the assistance of Claude (version Fable 5, Anthropic, 2026).
+// User-area layout: gates routes on Auth0 login and MeSquared account state and mounts the floating chatbot.
+
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { 
   View,

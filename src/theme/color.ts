@@ -1,3 +1,6 @@
+// The following file was generated with the assistance of Claude (version Fable 5, Anthropic, 2026).
+// The app-wide color palette used for consistent styling.
+
 // This file contains the color palette used in the application.
 // It defines a set of colors that can be used throughout the app for consistent styling.
 

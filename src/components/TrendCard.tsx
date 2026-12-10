@@ -1,3 +1,6 @@
+// The following file was generated with the assistance of Claude (version Fable 5, Anthropic, 2026).
+// Simple card displaying one biomarker value and its trend.
+
 
 import { View, Text, StyleSheet } from "react-native";
 import { colors } from "@/theme/color";

@@ -1,3 +1,6 @@
+// The following file was generated with the assistance of Claude (version Fable 5, Anthropic, 2026).
+// React Query hooks for conversations, message history, and streaming chat.
+
 import {
   useInfiniteQuery,
   useMutation,

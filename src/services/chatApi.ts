@@ -1,3 +1,6 @@
+// The following file was generated with the assistance of Claude (version Fable 5, Anthropic, 2026).
+// Typed client for the backend chat API, including SSE stream parsing.
+
 export type SenderType = "user" | "assistant";
 
 export type GuardrailStatus =

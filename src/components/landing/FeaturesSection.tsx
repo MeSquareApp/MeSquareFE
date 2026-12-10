@@ -1,3 +1,6 @@
+// The following file was generated with the assistance of Claude (version Fable 5, Anthropic, 2026).
+// Landing page Features section: tiles that preview the app's screens.
+
 // FeaturesSection.tsx
 // Me² Features section: four tiles that preview the app's own screens.
 

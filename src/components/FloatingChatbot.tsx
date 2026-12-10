@@ -1,3 +1,6 @@
+// The following file was generated with the assistance of Claude (version Fable 5, Anthropic, 2026).
+// Floating action button that opens the chatbot as a modal.
+
 import { usePathname, useRouter } from "expo-router";
 import { BotMessageSquare } from "lucide-react-native";
 import { useState } from "react";

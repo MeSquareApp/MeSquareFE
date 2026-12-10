@@ -1,3 +1,6 @@
+// The following file was generated with the assistance of Claude (version Fable 5, Anthropic, 2026).
+// Tests for the chat API client (conversations and SSE parsing).
+
 import {
   createConversation,
   deleteConversation,
